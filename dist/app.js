@@ -117,13 +117,16 @@
     return `<img class="avatar ${extra}" src="${h(person.avatar)}" alt="" width="42" height="42">`;
   }
   function postMarkup(post) {
+    const author = post.handle ? post : config.people.find(person => person.name === post.name) || me;
     const photoList = post.photos || [];
     const pictures = photoList.map((src, i) =>
       `<button class="post-photo" type="button" data-act="photo" data-index="${i}" aria-label="View photo ${i + 1}"><img src="${h(src)}" alt="${h(post.alt?.[i] || 'Photo shared by ' + post.name)}"></button>`).join('');
     const panel = openComments.has(post.id);
     const commentList = post.comments.map(c => `<li><strong>${h(c.name)}</strong><span>${h(c.text)}</span></li>`).join('');
     return `<article class="post-card" id="post-${h(post.id)}" data-post="${h(post.id)}">
-      <div class="post-head">${avatar(post)}<div class="post-author"><strong>${h(post.name)}</strong><span class="post-meta">${h(post.time)} <span aria-hidden="true">·</span> ${icon('globe', 13)}<span class="sr-only" hidden>Public post</span></span></div>
+      <div class="post-head"><a class="post-profile-link" href="${h(profileLink(author))}" aria-label="View ${h(post.name)}’s profile">
+        ${avatar(post)}<span class="post-author"><strong>${h(post.name)}</strong><span class="post-meta">${h(post.time)} <span aria-hidden="true">·</span> ${icon('globe', 13)}<span class="sr-only" hidden>Public post</span></span></span>
+      </a>
       <div class="post-menu-wrap"><button class="post-more icon-button" type="button" data-act="menu" aria-label="Post options" aria-expanded="false">${icon('more')}</button>
       <div class="post-menu" hidden><button type="button" data-act="save">${icon('bookmark',16)} ${post.saved ? 'Unsave post' : 'Save post'}</button><button type="button" data-act="share">${icon('link',16)} Copy post link</button><button type="button" data-act="hide">${icon('hide',16)} Hide post</button></div></div></div>
       ${post.text ? `<p class="post-text">${h(post.text).replace(/\n/g, '<br>')}</p>` : ''}
