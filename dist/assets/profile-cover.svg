@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 250" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="base" x2=".92" y2=".7"><stop stop-color="#172755"/><stop offset=".25" stop-color="#435c9c"/><stop offset=".56" stop-color="#694461"/><stop offset="1" stop-color="#152853"/></linearGradient>
+    <linearGradient id="left" x1=".15" y1=".9" x2=".85" y2=".1"><stop stop-color="#293b78"/><stop offset=".53" stop-color="#536cab"/><stop offset=".86" stop-color="#a85f54"/><stop offset="1" stop-color="#e28a4a"/></linearGradient>
+    <linearGradient id="fold" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#302d55"/><stop offset=".38" stop-color="#954829"/><stop offset=".69" stop-color="#fd7430"/><stop offset=".94" stop-color="#f78d45"/><stop offset="1" stop-color="#ffd29d"/></linearGradient>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".65" numOctaves="3" stitchTiles="stitch"/></filter>
+  </defs>
+  <rect width="900" height="250" fill="url(#base)"/>
+  <path d="M-120-30H510C383 49 360 154 263 280H-120Z" fill="url(#left)"/>
+  <path d="M462-40H676C703 64 745 172 843 282H368C399 167 430 49 462-40Z" fill="url(#fold)"/>
+  <path d="M674-30C706 69 756 195 843 282" fill="none" stroke="#ffcb92" stroke-width="2.5"/>
+  <rect width="900" height="250" filter="url(#grain)" opacity=".14" style="mix-blend-mode:soft-light"/>
+</svg>

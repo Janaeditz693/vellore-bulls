@@ -73,11 +73,13 @@ let currentView='feed', sortMode=storeRead('sort','default'), searchTerm='';
 const targetTitles = Object.fromEntries(shortcuts.map(([id,name])=>[id,name]));
 function showRoute() {
   const slug=location.hash.slice(1);
+  const profile=readProfileRoute(slug);
   if(slug.startsWith('search/')) {try{searchTerm=decodeURIComponent(slug.slice(7))}catch{searchTerm=''}}
   currentView = slug.startsWith('search/')?'search':targetTitles[slug]||communityList.some(c=>'community-'+c.id===slug)?slug:'feed';
   const community=communityList.find(c=>'community-'+c.id===currentView);
-  const title=targetTitles[currentView]||community?.name||'Search results';
-  $el('#view-heading').textContent=title;
+  if(profile) currentView='profile';
+  const title=profile ? profile.person.name+'’s profile' : targetTitles[currentView]||community?.name||'Search results';
+  $el('#view-heading').textContent=profile?'Profile':title;
   document.title='Vellore Bulls · '+title;
   document.querySelectorAll('[data-view]').forEach(el=>{const active=el.dataset.view===currentView;el.classList.toggle('selected',active);if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')});
   const feed=currentView==='feed', posts=feed||currentView==='saved';
@@ -89,6 +91,7 @@ function showRoute() {
   $el('#sort-label').textContent=({'latest':'Most recent','popular':'Most liked'})[sortMode]||'For you';
   $el('#global-search').value=currentView==='search'?searchTerm:'';
   if(posts) window.Square?.renderPosts({saved:!feed,sort:sortMode});
+  else if(profile) renderProfile(profile);
   else renderAlternate(community);
   toggleNav(false);
   if(slug.startsWith('post-'))requestAnimationFrame(()=>document.getElementById(slug)?.scrollIntoView({block:'center'}));
@@ -138,14 +141,16 @@ function contactDialog(name) {
   shellDialog(p.name,'<div class="chat-contact"><img class="avatar" src="'+p.avatar+'" alt=""><span>'+p.handle+'</span></div><div class="chat-log">'+(msgs.length?msgs.map(m=>'<p>'+escapeUI(m)+'</p>').join(''):'<span class="muted">Start a conversation with '+p.name.split(' ')[0]+'.</span>')+'</div><form id="chat-form" data-name="'+p.name+'"><input required maxlength="2000" aria-label="Message" placeholder="Write a message…"><button class="primary-button" aria-label="Send message">'+uiIcon('send')+'</button></form>');
   const log=$el('.chat-log');log.scrollTop=log.scrollHeight;$el('#chat-form input').focus();
 }
-function profileDialog(name=me.name) {
+function openProfile(name=me.name) {
   const p=[me,...people].find(p=>p.name===name);if(!p)return;
-  shellDialog('Profile','<div class="profile-detail"><img class="avatar" src="'+p.avatar+'" alt=""><h3>'+p.name+'</h3><p>'+p.handle+'</p>'+(name===me.name?'<p class="muted">'+people.length+' friends · 3 communities</p><a class="primary-button" data-shell-close href="#friends">View friends</a>':'<button class="primary-button" data-contact="'+p.name+'">Message '+p.name.split(' ')[0]+'</button>')+'</div>');
+  openDialogClose();
+  toggleNav(false);
+  location.hash=profileLink(p);
 }
 function act(kind) {
   switch(kind) {
     case 'menu':toggleNav();break;
-    case 'profile':profileDialog();break;
+    case 'profile':openProfile();break;
     case 'create-story':window.Square.createStory();break;
     case 'all-stories':shellDialog('Stories','<button class="directory-person" data-action="create-story"><span class="add-story">'+uiIcon('plus')+'</span><strong>Create a story</strong></button>'+window.Square.stories().map(s=>'<button class="directory-person" data-story="'+escapeUI(s.id)+'"><span class="story-ring"><img class="avatar" src="'+escapeUI(s.avatar)+'" alt=""></span><span class="name-pair"><strong>'+escapeUI(s.name)+'</strong><small>'+escapeUI(s.time)+'</small></span>'+uiIcon('chevron-right')+'</button>').join(''));break;
     case 'event':shellDialog('Event details',eventInfo());break;
@@ -163,7 +168,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.action){if(b.closest('#dialog')&&b.dataset.action==='create-story')openDialogClose();act(b.dataset.action)}
   if(b.dataset.story){openDialogClose();window.Square.story(b.dataset.story)}
   if(b.dataset.contact)contactDialog(b.dataset.contact);
-  if(b.dataset.person)profileDialog(b.dataset.person);
+  if(b.dataset.person)openProfile(b.dataset.person);
   if(b.hasAttribute('data-rsvp')){const attending=!storeRead('rsvp',false);if(storeWrite('rsvp',attending)){document.querySelectorAll('[data-rsvp]').forEach(btn=>btn.textContent=attending?'✓ Going':'Attend event');window.Square.toast(attending?'You’re going to Design Social.':'Attendance updated.')}}
   if(b.id==='sort-toggle'){$el('#sort-menu').hidden=!$el('#sort-menu').hidden;b.setAttribute('aria-expanded',String(!$el('#sort-menu').hidden))}
   if(b.dataset.sort){sortMode=b.dataset.sort;storeWrite('sort',sortMode);$el('#sort-menu').hidden=true;$el('#sort-toggle').setAttribute('aria-expanded','false');showRoute()}
