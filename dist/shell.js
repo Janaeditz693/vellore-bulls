@@ -78,7 +78,7 @@ function showRoute() {
   const community=communityList.find(c=>'community-'+c.id===currentView);
   const title=targetTitles[currentView]||community?.name||'Search results';
   $el('#view-heading').textContent=title;
-  document.title='Square · '+title;
+  document.title='Vellore Bulls · '+title;
   document.querySelectorAll('[data-view]').forEach(el=>{const active=el.dataset.view===currentView;el.classList.toggle('selected',active);if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')});
   const feed=currentView==='feed', posts=feed||currentView==='saved';
   $el('#composer').hidden=!feed;
