@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="Square is your space for sharing everyday moments, photos, and stories with your circle.">
+  <title>Square · News Feed</title>
+  <link rel="icon" type="image/svg+xml" href="assets/square.svg">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="dialogs.css">
+  <script defer src="shell.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand-area">
+      <button type="button" class="icon-button mobile-menu" data-action="menu" aria-label="Open navigation"><span data-icon="menu"></span></button>
+      <a class="brand" href="#feed" aria-label="Square home"><img src="assets/square.svg" width="33" height="33" alt=""><span>Square</span></a>
+    </div>
+    <div class="header-in">
+      <form class="search-box" id="search-form" role="search"><span data-icon="search"></span><input id="global-search" type="search" placeholder="Search Square..." aria-label="Search Square" autocomplete="off"><kbd>/</kbd></form>
+      <div class="header-tools">
+        <button class="icon-button" data-action="messages" aria-label="Messages"><span data-icon="message"></span></button>
+        <button class="icon-button unread" id="notification-button" data-action="notifications" aria-label="Notifications"><span data-icon="bell"></span></button>
+        <span class="rule-vertical"></span>
+        <button class="account-button" data-action="profile" aria-label="Open Alex Morgan's profile"><img class="avatar me-img" alt=""><span data-icon="chevron-down"></span></button>
+      </div>
+    </div>
+  </header>
+  <button id="nav-scrim" class="nav-scrim" data-action="menu" aria-label="Close navigation" hidden></button>
+  <aside id="sidebar" class="sidebar" aria-label="Sidebar">
+    <button class="side-profile" data-action="profile">
+      <span class="avatar-wrap"><img class="avatar me-img" alt=""><i class="status-dot"></i></span>
+      <span class="name-pair"><strong>Alex Morgan</strong><small>@alexmorgan</small></span>
+    </button>
+    <div class="side-divider"></div>
+    <nav aria-label="Main navigation"><h2 class="nav-label">Menu</h2><div id="main-nav"></div></nav>
+    <div class="side-divider community-divider"></div>
+    <nav aria-label="Your communities"><h2 class="nav-label">Your communities</h2><div id="community-nav"></div></nav>
+    <div class="side-bottom"><button class="nav-item" data-action="settings"><span data-icon="settings"></span>Settings</button><div class="side-foot">© 2026 Square</div></div>
+  </aside>
+  <main class="page-layout">
+    <section class="feed-column" aria-labelledby="view-heading">
+      <div class="view-title"><h1 id="view-heading">News Feed</h1><div class="filter-wrap" id="sort-wrap"><button class="sort-button" id="sort-toggle" aria-haspopup="true" aria-expanded="false"><span data-icon="sliders"></span><span id="sort-label">For you</span><span data-icon="chevron-down"></span></button><div id="sort-menu" class="popup sort-menu" hidden><button data-sort="default">For you</button><button data-sort="latest">Most recent</button><button data-sort="popular">Most liked</button></div></div></div>
+      <section class="card composer" aria-label="Create a post" id="composer">
+        <div class="composer-line"><img class="avatar me-img" alt="Alex Morgan"><button class="composer-prompt" data-compose="text">What’s on your mind, Alex?</button></div>
+        <div class="composer-options">
+          <button data-compose="photo"><span class="emerald" data-icon="image"></span>Photo</button>
+          <button data-compose="feeling"><span class="amber" data-icon="smile"></span>Feeling</button>
+          <button data-compose="checkin"><span class="coral" data-icon="pin"></span>Check in</button>
+        </div>
+      </section>
+      <section class="card mobile-stories" aria-label="Stories"><div id="mobile-story-list"></div></section>
+      <div id="post-list"></div><div id="alternate-view" hidden></div>
+    </section>
+    <aside class="right-rail" aria-label="Community updates">
+      <section class="card stories-card">
+        <div class="card-heading"><h2>Stories<span class="heading-dot"></span></h2><button class="text-btn" data-action="all-stories">See all</button></div>
+        <div id="stories-list"></div>
+      </section>
+      <section class="card event-card">
+        <div class="card-heading"><h2>Upcoming event</h2><a href="#events" class="icon-link" aria-label="See all events"><span data-icon="arrow-up-right"></span></a></div>
+        <button class="event-preview" data-action="event">
+          <img class="event-art" src="assets/design-social.svg" alt="Design Social event poster">
+          <span class="event-date">Sunday, December 6</span><strong>Community Design Social</strong>
+          <span class="event-location"><span data-icon="pin"></span>Brooklyn, New York</span>
+        </button>
+      </section>
+      <section class="card contacts-card"><div class="card-heading"><h2>Contacts</h2><span class="online-count"><i></i>Online</span></div><div id="contacts-list"></div></section>
+    </aside>
+  </main>
+  <dialog id="dialog"><div id="dialog-content"></div></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
