@@ -37,7 +37,18 @@
     photos: [config.secondPhoto || 'assets/outdoors.jpg'], alt: ['A view from a weekend outdoors'],
     comments: [{ name: 'Maya Chen', text: 'This is such a peaceful view.' }],
   };
-  const seededPosts = [firstPost, nextPost];
+  const marketPost = {
+    id: 'vellore-sandhai', ...config.people.find(p => p.handle === '@meenaravi'), time: '30 minutes ago', likes: 38, shares: 2,
+    text: 'இன்றைய சந்தையில் என்ன வாங்கினீங்க? Brought home brinjal and a bunch of curry leaves from the weekly sandhai. What’s cooking in your village today?',
+    photos: ['assets/sandhai.webp'], alt: ['Vegetables in woven baskets at a Tamil village market'],
+    comments: [{name:'Kavin Selvam',text:'எங்க வீட்டில் கத்தரிக்காய் குழம்பு! Brinjal kuzhambu at our place.'}]
+  };
+  const sportsPost = {
+    id: 'village-ground', ...config.people.find(p => p.handle === '@kavinselvam'), time: '1 hour ago', likes: 19, shares: 1,
+    text: 'மாலை விளையாட்டு! We’re getting a friendly volleyball game together after work. Who’s bringing the ball?',
+    photos: [], comments: []
+  };
+  const seededPosts = [marketPost, sportsPost, firstPost, nextPost];
 
   function h(value) {
     return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

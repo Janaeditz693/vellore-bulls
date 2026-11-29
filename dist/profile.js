@@ -1,6 +1,8 @@
 const profileDetails = {
+  meenaravi: {role:'Home gardener',location:'Vellore, Tamil Nadu',bio:'என் வீட்டுத் தோட்டம் · Sharing what grows in my backyard and what I bring home from the weekly sandhai.',interests:['studio','photo']},
+  kavinselvam: {role:'Village sports organiser',location:'Vellore, Tamil Nadu',bio:'Evening games, cricket scores and stories from our village ground.',interests:['trail']},
   alexmorgan: {role:'Designer',location:'Vellore, India',bio:'I collect small details from everyday life, from the lettering on shop signs to the light on a weekend walk.',interests:['studio','photo','trail']},
-  mayachen: {role:'Studio designer',location:'Brooklyn, New York',bio:'Sharing the spaces, materials, and people behind my studio work.',interests:['studio','photo']},
+  mayachen: {role:'Studio designer',location:'Vellore, Tamil Nadu',bio:'Sharing the spaces, materials, and people behind my studio work.',interests:['studio','photo']},
   noahw: {role:'Outdoor enthusiast',location:'',bio:'Always looking for another trail to explore.',interests:['trail']},
   ellabrooks: {role:'Photographer',location:'',bio:'A collection of everyday scenes and quiet corners.',interests:['photo']},
   julesrivera: {role:'Photographer',location:'',bio:'Camera in hand, taking the long way home.',interests:['photo','trail']},

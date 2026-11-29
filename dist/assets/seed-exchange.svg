@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="148" viewBox="0 0 340 148">
+  <rect width="340" height="148" fill="#F6E3A1"/>
+  <g fill="none" stroke="#C8553D" opacity=".25"><path d="M0 13h340M0 135h340"/><path d="M0 9h340M0 139h340" stroke-dasharray="2 4"/></g>
+  <g font-family="Georgia,serif" font-weight="bold" letter-spacing="-2" fill="#14213D"><text x="16" y="70" font-size="49">Seed</text><text x="16" y="113" font-size="39">Exchange</text></g>
+  <circle cx="264" cy="76" r="49" fill="#FCA311"/>
+  <g transform="rotate(11 260 76)"><path d="M225 27h68v100h-68z" fill="#C8553D" stroke="#14213D" stroke-width="2"/><path d="M225 37h68m-68 80h68" stroke="#14213D" stroke-width="2" stroke-dasharray="4 3"/><path d="M258 106c0-20 2-32 11-50" fill="none" stroke="#F6E3A1" stroke-width="3"/><path d="M259 90c-18-2-25-12-22-25 16 1 25 10 22 25Zm5-17c-3-14 4-24 20-29 1 15-4 25-20 29Z" fill="#F6E3A1"/></g>
+</svg>

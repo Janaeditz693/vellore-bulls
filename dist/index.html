@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Vellore Bulls is your space for sharing everyday moments, photos, and stories with your circle.">
+  <meta name="theme-color" content="#14213D">
+  <meta name="description" content="A Tamil and English community feed for village life around Vellore, Tamil Nadu.">
   <title>Vellore Bulls · News Feed</title>
   <link rel="icon" type="image/png" sizes="48x48" href="assets/bulls-logo-48.png">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="dialogs.css">
   <link rel="stylesheet" href="profile.css">
+  <link rel="stylesheet" href="village.css">
   <script defer src="shell.js"></script>
   <script defer src="profile.js"></script>
   <script defer src="app.js"></script>
@@ -44,9 +45,9 @@
   </aside>
   <main class="page-layout">
     <section class="feed-column" aria-labelledby="view-heading">
-      <div class="view-title"><h1 id="view-heading">News Feed</h1><div class="filter-wrap" id="sort-wrap"><button class="sort-button" id="sort-toggle" aria-haspopup="true" aria-expanded="false"><span data-icon="sliders"></span><span id="sort-label">For you</span><span data-icon="chevron-down"></span></button><div id="sort-menu" class="popup sort-menu" hidden><button data-sort="default">For you</button><button data-sort="latest">Most recent</button><button data-sort="popular">Most liked</button></div></div></div>
+      <div class="view-title"><div class="village-title"><span class="feed-locality" lang="ta">வேலூர் · தமிழ்நாடு</span><h1 id="view-heading">News Feed</h1><span class="feed-translation">Village feed</span></div><div class="filter-wrap" id="sort-wrap"><button class="sort-button" id="sort-toggle" aria-haspopup="true" aria-expanded="false"><span data-icon="sliders"></span><span id="sort-label">For you</span><span data-icon="chevron-down"></span></button><div id="sort-menu" class="popup sort-menu" hidden><button data-sort="default">For you</button><button data-sort="latest">Most recent</button><button data-sort="popular">Most liked</button></div></div></div>
       <section class="card composer" aria-label="Create a post" id="composer">
-        <div class="composer-line"><img class="avatar me-img" alt="Alex Morgan"><button class="composer-prompt" data-compose="text">What’s on your mind, Alex?</button></div>
+        <div class="composer-line"><img class="avatar me-img" alt="Alex Morgan"><button class="composer-prompt" data-compose="text">Share a village update…</button></div>
         <div class="composer-options">
           <button data-compose="photo"><span class="emerald" data-icon="image"></span>Photo</button>
           <button data-compose="feeling"><span class="amber" data-icon="smile"></span>Feeling</button>
@@ -58,18 +59,18 @@
     </section>
     <aside class="right-rail" aria-label="Community updates">
       <section class="card stories-card">
-        <div class="card-heading"><h2>Stories<span class="heading-dot"></span></h2><button class="text-btn" data-action="all-stories">See all</button></div>
+        <div class="card-heading"><h2>Stories <small lang="ta">கதைகள்</small><span class="heading-dot"></span></h2><button class="text-btn" data-action="all-stories">See all</button></div>
         <div id="stories-list"></div>
       </section>
       <section class="card event-card">
         <div class="card-heading"><h2>Upcoming event</h2><a href="#events" class="icon-link" aria-label="See all events"><span data-icon="arrow-up-right"></span></a></div>
         <button class="event-preview" data-action="event">
-          <img class="event-art" src="assets/design-social.svg" alt="Design Social event poster">
-          <span class="event-date">Sunday, December 6</span><strong>Community Design Social</strong>
-          <span class="event-location"><span data-icon="pin"></span>Brooklyn, New York</span>
+          <img class="event-art" src="assets/seed-exchange.svg" alt="Illustrated seed exchange poster">
+          <span class="event-date">Sunday, December 6</span><strong>Village Seed Exchange</strong>
+          <span class="event-location"><span data-icon="pin"></span>Vellore, Tamil Nadu</span>
         </button>
       </section>
-      <section class="card contacts-card"><div class="card-heading"><h2>Contacts</h2><span class="online-count"><i></i>Online</span></div><div id="contacts-list"></div></section>
+      <section class="card contacts-card"><div class="card-heading"><h2>Contacts <small lang="ta">தொடர்புகள்</small></h2><span class="online-count"><i></i>Online</span></div><div id="contacts-list"></div></section>
     </aside>
   </main>
   <dialog id="dialog"><div id="dialog-content"></div></dialog>

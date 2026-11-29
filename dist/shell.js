@@ -28,21 +28,25 @@ const asset = name => 'assets/'+name;
 const me = {name:'Alex Morgan',avatar:asset('avatar-alex.jpg'),handle:'@alexmorgan'};
 const people = [
   ['Maya Chen','maya','@mayachen'],['Noah Williams','noah','@noahw'],['Ella Brooks','ella','@ellabrooks'],
-  ['Jules Rivera','jules','@julesrivera'],['Sam Taylor','sam','@samtaylor']
-].map(([name,file,handle])=>({name,avatar:asset('avatar-'+file+'.jpg'),handle}));
+  ['Jules Rivera','jules','@julesrivera'],['Sam Taylor','sam','@samtaylor'],
+  ['Meena Ravi','meena','@meenaravi'],['Kavin Selvam','kavin','@kavinselvam']
+].map(([name,file,handle])=>({name,avatar:asset('avatar-'+file+(['meena','kavin'].includes(file)?'.svg':'.jpg')),handle}));
 const communityList = [
-  {id:'studio',name:'Design Collective',members:'2.4k',type:'Design',desc:'A place to exchange ideas, share work in progress, and meet other designers.'},
-  {id:'photo',name:'Photo Club',members:'1.6k',type:'Photography',desc:'Share your favorite frames and the stories behind them.'},
-  {id:'trail',name:'Weekend Wanderers',members:'980',type:'Outdoors',desc:'Find inspiration for weekend walks, hikes, and days outside.'}
+  {id:'studio',name:'Vellore Growers',members:'2.4k',type:'Farming',desc:'விவசாயம் · Swap saved seeds and share notes on kitchen gardens, water and the growing season.'},
+  {id:'photo',name:'Sandhai Circle',members:'1.6k',type:'Village markets',desc:'வாரச் சந்தை · Share weekly market finds, seasonal produce and recipes from home.'},
+  {id:'trail',name:'Village Sports Club',members:'980',type:'Sports',desc:'விளையாட்டு · Find neighbours for a game of kabaddi, volleyball or cricket.'}
 ];
 const studioPhotos = ['studio-main.jpg','studio-meeting.jpg','studio-detail.jpg'].map(asset);
 const storyData = [
+  {...people[5],id:'meena',time:'30 minutes ago',image:asset('sandhai.webp')},
+  {...people[6],id:'kavin',time:'1 hour ago',image:asset('village.webp')},
   {...people[0],id:'maya',time:'2 hours ago',image:studioPhotos[0]},
   {...people[1],id:'noah',time:'3 hours ago',image:asset('outdoors.jpg')},
   {...people[2],id:'ella',time:'5 hours ago',image:studioPhotos[2]}
 ];
 window.SquareConfig = {me,people,photos:studioPhotos,communities:communityList,stories:storyData,
   authors:{maya:people[0],second:people[3]},secondPhoto:asset('outdoors.jpg')};
+const tamilNav = {feed:'ஊர் செய்திகள்', friends:'நண்பர்கள்', communities:'குழுக்கள்', events:'நிகழ்வுகள்', saved:'சேமித்தவை'};
 const shortcuts = [['feed','News Feed','feed'],['friends','Friends','users'],['communities','Communities','groups'],['events','Events','events'],['saved','Saved','saved']];
 const $el = selector => document.querySelector(selector);
 const escapeUI = value => String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -59,9 +63,9 @@ function thumb(id) {
 function buildShell() {
   document.querySelectorAll('[data-icon]').forEach(node=>node.innerHTML=uiIcon(node.dataset.icon));
   document.querySelectorAll('.me-img').forEach(node=>node.src=me.avatar);
-  $el('#main-nav').innerHTML=shortcuts.map(([id,name,icon])=>'<a class="nav-item" href="#'+id+'" data-view="'+id+'">'+uiIcon(icon)+'<span>'+name+'</span></a>').join('');
+  $el('#main-nav').innerHTML=shortcuts.map(([id,name,icon])=>'<a class="nav-item" href="#'+id+'" data-view="'+id+'">'+uiIcon(icon)+'<span>'+name+'<small lang="ta">'+tamilNav[id]+'</small></span></a>').join('');
   $el('#community-nav').innerHTML=communityList.map(c=>'<a class="community-item" href="#community-'+c.id+'" data-view="community-'+c.id+'">'+thumb(c.id)+'<span>'+c.name+'</span></a>').join('');
-  $el('#contacts-list').innerHTML=[people[3],people[2],people[4]].map(p=>'<button class="person-row contact-row" data-contact="'+p.name+'"><span class="avatar-wrap"><img class="avatar" src="'+p.avatar+'" alt=""><i class="status-dot"></i></span><strong>'+p.name+'</strong>'+uiIcon('message')+'</button>').join('');
+  $el('#contacts-list').innerHTML=[people[5],people[6],people[2]].map(p=>'<button class="person-row contact-row" data-contact="'+p.name+'"><span class="avatar-wrap"><img class="avatar" src="'+p.avatar+'" alt=""><i class="status-dot"></i></span><strong>'+p.name+'</strong>'+uiIcon('message')+'</button>').join('');
 }
 function renderStories() {
   const stories=window.Square?.stories?.()||storyData;
@@ -79,7 +83,9 @@ function showRoute() {
   const community=communityList.find(c=>'community-'+c.id===currentView);
   if(profile) currentView='profile';
   const title=profile ? profile.person.name+'’s profile' : targetTitles[currentView]||community?.name||'Search results';
-  $el('#view-heading').textContent=profile?'Profile':title;
+  document.body.classList.toggle('village-feed',currentView==='feed');
+  $el('#view-heading').textContent=currentView==='feed'?'நம்ம ஊர்':profile?'Profile':title;
+  $el('#view-heading').lang=currentView==='feed'?'ta':'en';
   document.title='Vellore Bulls · '+title;
   document.querySelectorAll('[data-view]').forEach(el=>{const active=el.dataset.view===currentView;el.classList.toggle('selected',active);if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')});
   const feed=currentView==='feed', posts=feed||currentView==='saved';
@@ -119,18 +125,18 @@ function communityButton(c) {
   return '<a class="directory-person" href="#community-'+c.id+'">'+thumb(c.id)+'<span class="name-pair"><strong>'+c.name+'</strong><small>'+c.members+' members · '+c.type+'</small></span>'+uiIcon('chevron-right')+'</a>';
 }
 function eventInfo() {
-  return '<img src="assets/design-social.svg" class="large-event-art" alt="Design Social"><div class="event-details"><p class="event-date">Sunday, December 6</p><h3>Community Design Social</h3><p>Meet the Design Collective for an afternoon of studio conversations and new connections.</p><div>'+uiIcon('clock')+'2:00 PM – 5:00 PM EST</div><div>'+uiIcon('pin')+'Brooklyn, New York</div><button class="primary-button" data-rsvp>'+ (storeRead('rsvp',false)?'✓ Going':'Attend event')+'</button></div>';
+  return '<img src="assets/seed-exchange.svg" class="large-event-art" alt="Seed exchange poster"><div class="event-details"><p class="event-date">Sunday, December 6</p><h3>Village Seed Exchange</h3><p>A sample gathering for neighbours to exchange saved seeds, compare planting notes, and share what grows well in their gardens.</p><div>'+uiIcon('clock')+'9:00 AM – 11:00 AM IST</div><div>'+uiIcon('pin')+'Vellore, Tamil Nadu</div><button class="primary-button" data-rsvp>'+ (storeRead('seed-swap-rsvp',false)?'✓ Going':'Attend event')+'</button></div>';
 }
 function renderAlternate(community) {
   const v=$el('#alternate-view');
   if(currentView==='friends') v.innerHTML='<div class="card directory"><h2>Your friends</h2>'+people.map(p=>personButton(p)).join('')+'</div>';
   if(currentView==='communities') v.innerHTML='<div class="card directory"><h2>Your communities</h2>'+communityList.map(communityButton).join('')+'</div>';
-  if(community)v.innerHTML='<div class="card community-page">'+thumb(community.id)+'<p class="muted">'+community.members+' members · '+community.type+'</p><p>'+community.desc+'</p><h2>Members you know</h2>'+people.slice(community.id==='studio'?0:1,community.id==='studio'?3:4).map(p=>personButton(p)).join('')+(community.id==='studio'?'<h2>Events</h2><button class="directory-person" data-action="event">'+uiIcon('events')+'<strong>Community Design Social</strong>'+uiIcon('chevron-right')+'</button>':'')+'</div>';
+  if(community)v.innerHTML='<div class="card community-page">'+thumb(community.id)+'<p class="muted">'+community.members+' members · '+community.type+'</p><p>'+community.desc+'</p><h2>Members you know</h2>'+people.filter(p=>profileDetails[p.handle.slice(1)].interests.includes(community.id)).map(p=>personButton(p)).join('')+(community.id==='studio'?'<h2>Events</h2><button class="directory-person" data-action="event">'+uiIcon('events')+'<strong>Village Seed Exchange</strong>'+uiIcon('chevron-right')+'</button>':'')+'</div>';
   if(currentView==='events')v.innerHTML='<article class="card event-full">'+eventInfo()+'</article>';
   if(currentView==='search') {
     const q=searchTerm.toLowerCase();
     const ps=[me,...people].filter(p=>(p.name+p.handle).toLowerCase().includes(q));
-    const cs=communityList.filter(c=>c.name.toLowerCase().includes(q));
+    const cs=communityList.filter(c=>(c.name+' '+c.type+' '+c.desc).toLowerCase().includes(q));
     const matches=(window.Square?.posts?.()||[]).filter(p=>String(p.text||'').toLowerCase().includes(q));
     v.innerHTML='<div class="card directory"><h2>Results for “'+escapeUI(searchTerm)+'”</h2>'+ps.map(p=>personButton(p)).join('')+cs.map(communityButton).join('')+matches.map(p=>'<a class="search-post" href="#post-'+encodeURIComponent(p.id)+'">'+escapeUI(p.text)+'</a>').join('')+(ps.length+cs.length+matches.length===0?'<p class="muted">No matches. Try a name, community, or phrase from a post.</p>':'')+'</div>';
   }
@@ -155,7 +161,7 @@ function act(kind) {
     case 'all-stories':shellDialog('Stories','<button class="directory-person" data-action="create-story"><span class="add-story">'+uiIcon('plus')+'</span><strong>Create a story</strong></button>'+window.Square.stories().map(s=>'<button class="directory-person" data-story="'+escapeUI(s.id)+'"><span class="story-ring"><img class="avatar" src="'+escapeUI(s.avatar)+'" alt=""></span><span class="name-pair"><strong>'+escapeUI(s.name)+'</strong><small>'+escapeUI(s.time)+'</small></span>'+uiIcon('chevron-right')+'</button>').join(''));break;
     case 'event':shellDialog('Event details',eventInfo());break;
     case 'messages':shellDialog('Messages',people.map(p=>personButton(p,true)).join(''));break;
-    case 'notifications':storeWrite('notifications-read',true);$el('#notification-button').classList.remove('unread');shellDialog('Notifications','<button class="directory-person" data-story="maya"><img class="avatar" src="'+people[0].avatar+'" alt=""><span class="name-pair"><strong>Maya Chen added a story.</strong><small>2 hours ago</small></span></button><button class="directory-person" data-action="event">'+thumb('studio')+'<span class="name-pair"><strong>Design Collective added an event.</strong><small>Community Design Social</small></span></button>');break;
+    case 'notifications':storeWrite('notifications-read',true);$el('#notification-button').classList.remove('unread');shellDialog('Notifications','<button class="directory-person" data-story="maya"><img class="avatar" src="'+people[0].avatar+'" alt=""><span class="name-pair"><strong>Maya Chen added a story.</strong><small>2 hours ago</small></span></button><button class="directory-person" data-action="event">'+thumb('studio')+'<span class="name-pair"><strong>Vellore Growers added an event.</strong><small>Village Seed Exchange</small></span></button>');break;
     case 'settings':shellDialog('Feed settings','<label class="setting-row">Default feed order<select id="sort-setting"><option value="default">For you</option><option value="latest">Most recent</option><option value="popular">Most liked</option></select></label>');$el('#sort-setting').value=sortMode;break;
   }
 }
@@ -169,7 +175,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.story){openDialogClose();window.Square.story(b.dataset.story)}
   if(b.dataset.contact)contactDialog(b.dataset.contact);
   if(b.dataset.person)openProfile(b.dataset.person);
-  if(b.hasAttribute('data-rsvp')){const attending=!storeRead('rsvp',false);if(storeWrite('rsvp',attending)){document.querySelectorAll('[data-rsvp]').forEach(btn=>btn.textContent=attending?'✓ Going':'Attend event');window.Square.toast(attending?'You’re going to Design Social.':'Attendance updated.')}}
+  if(b.hasAttribute('data-rsvp')){const attending=!storeRead('seed-swap-rsvp',false);if(storeWrite('seed-swap-rsvp',attending)){document.querySelectorAll('[data-rsvp]').forEach(btn=>btn.textContent=attending?'✓ Going':'Attend event');window.Square.toast(attending?'You’re going to the seed exchange.':'Attendance updated.')}}
   if(b.id==='sort-toggle'){$el('#sort-menu').hidden=!$el('#sort-menu').hidden;b.setAttribute('aria-expanded',String(!$el('#sort-menu').hidden))}
   if(b.dataset.sort){sortMode=b.dataset.sort;storeWrite('sort',sortMode);$el('#sort-menu').hidden=true;$el('#sort-toggle').setAttribute('aria-expanded','false');showRoute()}
   if(b.matches('.sidebar a,.brand'))toggleNav(false);
