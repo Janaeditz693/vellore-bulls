@@ -30,7 +30,7 @@ svg { display: block; flex: none; }
 .topbar { height: var(--header); position: sticky; inset: 0 0 auto; z-index: 20; display: flex; align-items: center; background: #fff; border-bottom: 1px solid var(--line); }
 .brand-area { width: var(--rail-width); min-width: max-content; flex: none; white-space: nowrap; padding-left: clamp(24px, 2.4vw, 38px); }
 .brand { width: fit-content; display: inline-flex; align-items: center; gap: 10px; font-size: 27px; font-weight: 700; letter-spacing: -1.45px; color: #202332; }
-.brand img { height: 34px; width: 34px; }
+.brand img { height: 52px; width: 52px; display: block; border-radius: 8px; }
 .header-in { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 clamp(22px, 2.4vw, 40px); }
 .search-box { width: min(385px, 43vw); height: 39px; border-radius: 9px; background: #f5f6f8; border: 1px solid #e9ebf0; display: flex; align-items: center; gap: 10px; padding: 0 12px; color: #858c99; }
 .search-box:focus-within { border-color: #99b6f5; }
@@ -193,7 +193,7 @@ input::placeholder, textarea::placeholder { color: #858c99; opacity: 1; }
   .mobile-menu { display: grid; }
   .brand-area { width: auto; padding-left: 15px; display: flex; align-items: center; gap: 7px; }
   .brand { font-size: 24px; gap: 6px; }
-  .brand img { width: 29px; height: 29px; }
+  .brand img { width: 44px; height: 44px; }
   .header-in { padding: 0 18px 0 25px; }
   .sidebar { width: 236px; transform: translateX(-102%); transition: transform .2s; z-index: 19; }
   .nav-open .sidebar { transform: none; }
@@ -207,7 +207,7 @@ input::placeholder, textarea::placeholder { color: #858c99; opacity: 1; }
   .right-rail { display: none; }
   .brand-area { padding-left: 8px; gap: 2px; }
   .brand { gap: 5px; font-size: 21px; letter-spacing: -1px; }
-  .brand img { width: 25px; height: 25px; }
+  .brand img { width: 38px; height: 38px; border-radius: 6px; }
   .header-in { padding: 0 12px; gap: 10px; }
   .header-tools { gap: 5px; }
   .header-tools .icon-button { width: 31px; height: 31px; }
