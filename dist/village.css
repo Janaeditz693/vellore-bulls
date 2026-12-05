@@ -5,13 +5,8 @@
   --line: #e7e2d9; --muted: #5e625f;
   font-family: Inter, "Nirmala UI", "Noto Sans Tamil", "Segoe UI", sans-serif;
 }
-.topbar { background: var(--navy); border-bottom: 3px solid var(--saffron); }
-.brand, .topbar .mobile-menu, .account-button { color: var(--ghost); }
 .brand { letter-spacing: -.9px; }
-.topbar .icon-button:hover, .topbar .account-button:hover { background: #32415c; }
-.header-tools .icon-button, .header-tools .icon-button:hover { background: #2b3954; color: var(--ghost); }
-.unread:after { background: var(--imperial); box-shadow: 0 0 0 2px var(--navy); }
-.rule-vertical { background: #536074; }
+.unread:after { background: var(--imperial); }
 .search-box { background: var(--ghost); }
 .search-box:focus-within { border-color: var(--saffron); }
 .sidebar { background: #fffdf6; }
