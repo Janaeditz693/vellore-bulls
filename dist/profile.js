@@ -9,7 +9,8 @@ const profileDetails = {
   samtaylor: {role:'Designer',location:'',bio:'Sketches, ideas, and conversations with other makers.',interests:['studio']}
 };
 function profileLink(person,tab='posts') {
-  return '#profile/'+person.handle.slice(1)+(tab==='posts'?'':'/'+tab);
+  const id=person.uid?'member-'+encodeURIComponent(person.uid):person.handle.slice(1);
+  return '#profile/'+id+(tab==='posts'?'':'/'+tab);
 }
 function profileTabs(person) {
   return person===me?['posts','replies','photos','friends']:['posts','replies','photos'];
@@ -17,20 +18,21 @@ function profileTabs(person) {
 function readProfileRoute(slug) {
   const [route,handle,tab='posts']=slug.split('/');
   if(route!=='profile')return null;
-  const person=handle?[me,...people].find(p=>p.handle.slice(1)===handle):me;
+  const person=!handle||handle==='member-'+encodeURIComponent(me.uid)?me:people.find(p=>p.handle.slice(1)===handle);
   if(!person)return null;
   return {person,tab:profileTabs(person).includes(tab)?tab:'posts'};
 }
 function profileInfo(person) {
-  const defaults=profileDetails[person.handle.slice(1)];
+  const defaults=person===me?{role:'Community member',location:'',bio:'',interests:[]}:profileDetails[person.handle.slice(1)];
   return person===me ? {...defaults,...storeRead('profile-details',{}),interests:defaults.interests} : defaults;
 }
 function renderProfile({person,tab}) {
   const info=profileInfo(person);
   const own=person===me;
   const all=window.Square.posts();
-  const posts=all.filter(post=>post.name===person.name);
-  const replies=all.flatMap(post=>post.comments.filter(c=>c.name===person.name).map(c=>({post,text:c.text})));
+  const byPerson=item=>person.uid?item.uid===person.uid:!item.uid&&item.name===person.name;
+  const posts=all.filter(byPerson);
+  const replies=all.flatMap(post=>post.comments.filter(byPerson).map(c=>({post,text:c.text})));
   const postUrl=p=>'#post-'+encodeURIComponent(p.id);
   const link=profileLink(person);
   const interests=info.interests.map(id=>communityList.find(c=>c.id===id));
@@ -38,7 +40,7 @@ function renderProfile({person,tab}) {
   if(tab==='posts') {
     content=posts.map(post=>`<a class="pv-post" href="${postUrl(post)}">${post.photos[0]?`<img src="${escapeUI(post.photos[0])}" alt="">`:''}<span><small>${escapeUI(post.time)}</small><span>${escapeUI(post.text||'Photo post')}</span></span>${uiIcon('chevron-right')}</a>`).join('');
   }else if(tab==='photos') {
-    const photos=posts.flatMap(post=>post.photos.map((src,i)=>`<a href="${postUrl(post)}" aria-label="Open post for photo ${i+1} by ${person.name}"><img src="${escapeUI(src)}" alt="${escapeUI(post.alt?.[i]||'Photo by '+person.name)}"></a>`));
+    const photos=posts.flatMap(post=>post.photos.map((src,i)=>`<a href="${postUrl(post)}" aria-label="Open post for photo ${i+1} by ${escapeUI(person.name)}"><img src="${escapeUI(src)}" alt="${escapeUI(post.alt?.[i]||'Photo by '+person.name)}"></a>`));
     if(photos.length)content='<div class="pv-gallery">'+photos.join('')+'</div>';
   }else if(tab==='replies') {
     content=replies.map(({post,text})=>`<a class="pv-post" href="${postUrl(post)}"><span><small>Reply to ${escapeUI(post.name)}</small><span>${escapeUI(text)}</span></span>${uiIcon('chevron-right')}</a>`).join('');

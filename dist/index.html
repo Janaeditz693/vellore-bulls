@@ -13,11 +13,25 @@
   <link rel="stylesheet" href="profile.css">
   <link rel="stylesheet" href="village.css">
   <link rel="stylesheet" href="theme.css">
-  <script defer src="shell.js"></script>
-  <script defer src="profile.js"></script>
-  <script defer src="app.js"></script>
+  <link rel="stylesheet" href="auth.css">
 </head>
-<body>
+<body class="awaiting-account">
+  <main id="account-entry" aria-labelledby="welcome-title">
+    <div class="welcome-card">
+      <div class="welcome-art"><span lang="ta">நம்ம ஊர்</span></div>
+      <div class="welcome-content">
+        <div class="welcome-brand"><img src="assets/bulls-logo-192.png" width="50" height="50" alt=""> Vellore Bulls</div>
+        <h1 id="welcome-title">Welcome to your village feed</h1>
+        <p>Sign in with Google to share an update from your village. New here? Your first sign-in creates your Vellore Bulls account.</p>
+        <button id="google-continue" type="button" disabled>
+          <svg viewBox="0 0 18 18" width="20" height="20" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.205c0-.639-.057-1.252-.164-1.841H9v3.482h4.844a4.14 4.14 0 0 1-1.796 2.716v2.255h2.909c1.702-1.567 2.683-3.875 2.683-6.612Z"/><path fill="#34A853" d="M9 18c2.43 0 4.468-.806 5.957-2.183l-2.909-2.255c-.806.54-1.837.859-3.048.859-2.344 0-4.329-1.584-5.037-3.711H.956v2.329A9 9 0 0 0 9 18Z"/><path fill="#FBBC05" d="M3.963 10.71a5.41 5.41 0 0 1 0-3.42V4.961H.956a9 9 0 0 0 0 8.078l3.007-2.329Z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.441 1.346l2.582-2.581C13.464.893 11.427 0 9 0A9 9 0 0 0 .956 4.961L3.963 7.29C4.671 5.163 6.656 3.58 9 3.58Z"/></svg>
+          Continue with Google
+        </button>
+        <small id="account-status" role="status" aria-live="polite">Checking your session…</small>
+        <noscript>Enable JavaScript to sign in.</noscript>
+      </div>
+    </div>
+  </main>
   <header class="topbar">
     <div class="brand-area">
       <button type="button" class="icon-button mobile-menu" data-action="menu" aria-label="Open navigation"><span data-icon="menu"></span></button>
@@ -29,7 +43,7 @@
         <button class="icon-button" data-action="messages" aria-label="Messages"><span data-icon="message"></span></button>
         <button class="icon-button unread" id="notification-button" data-action="notifications" aria-label="Notifications"><span data-icon="bell"></span></button>
         <span class="rule-vertical"></span>
-        <button class="account-button" data-action="profile" aria-label="Open Alex Morgan's profile"><img class="avatar me-img" alt=""></button>
+        <button class="account-button" data-action="profile" aria-label="Open your profile"><img class="avatar me-img" alt=""></button>
       </div>
     </div>
   </header>
@@ -37,7 +51,7 @@
   <aside id="sidebar" class="sidebar" aria-label="Sidebar">
     <button class="side-profile" data-action="profile">
       <span class="avatar-wrap"><img class="avatar me-img" alt=""><i class="status-dot"></i></span>
-      <span class="name-pair"><strong>Alex Morgan</strong><small>@alexmorgan</small></span>
+      <span class="name-pair"><strong></strong><small></small></span>
     </button>
     <div class="side-divider"></div>
     <nav aria-label="Main navigation"><h2 class="nav-label">Menu</h2><div id="main-nav"></div></nav>
@@ -49,7 +63,7 @@
     <section class="feed-column" aria-labelledby="view-heading">
       <div class="view-title"><div class="village-title"><span class="feed-locality" lang="ta">வேலூர் · தமிழ்நாடு</span><h1 id="view-heading">News Feed</h1><span class="feed-translation">Village feed</span></div><div class="filter-wrap" id="sort-wrap"><button class="sort-button" id="sort-toggle" aria-haspopup="true" aria-expanded="false"><span data-icon="sliders"></span><span id="sort-label">For you</span><span data-icon="chevron-down"></span></button><div id="sort-menu" class="popup sort-menu" hidden><button data-sort="default">For you</button><button data-sort="latest">Most recent</button><button data-sort="popular">Most liked</button></div></div></div>
       <section class="card composer" aria-label="Create a post" id="composer">
-        <div class="composer-line"><img class="avatar me-img" alt="Alex Morgan"><button class="composer-prompt" data-compose="text">Share a village update…</button></div>
+        <div class="composer-line"><img class="avatar me-img" alt=""><button class="composer-prompt" data-compose="text">Share a village update…</button></div>
         <div class="composer-options">
           <button data-compose="photo"><span class="emerald" data-icon="image"></span>Photo</button>
           <button data-compose="feeling"><span class="amber" data-icon="smile"></span>Feeling</button>
@@ -77,6 +91,6 @@
   </main>
   <dialog id="dialog"><div id="dialog-content"></div></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="./firebase.js"></script>
+  <script type="module" src="./account.js"></script>
 </body>
 </html>

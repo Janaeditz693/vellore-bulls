@@ -2,11 +2,11 @@
   'use strict';
 
   const config = window.SquareConfig || {};
-  const me = { name: 'Alex Morgan', avatar: 'assets/avatar-alex.jpg', ...config.me };
+  const me = config.me;
   const maya = { name: 'Maya Chen', avatar: 'assets/avatar-maya.jpg', ...config.authors?.maya };
   const second = { name: 'Noah Williams', avatar: 'assets/avatar-noah.jpg', ...config.authors?.second };
   const photos = config.photos || ['assets/studio-main.jpg', 'assets/studio-meeting.jpg', 'assets/studio-detail.jpg'];
-  const key = 'square.social.v1';
+  const key = 'vellore.social.v1:'+me.uid;
   const storiesSeen = new Set();
   const openComments = new Set();
   let filter = {};
@@ -386,7 +386,7 @@
     const id = ev.target.closest('[data-post]').dataset.post;
     const text = ev.target.querySelector('input').value.trim();
     if (!text) return;
-    const addedComments = [...(state.changes[id]?.addedComments || []), { name: me.name, text }];
+    const addedComments = [...(state.changes[id]?.addedComments || []), { name: me.name, uid: me.uid, text }];
     if (changePost(id, { addedComments })) document.getElementById('post-' + id)?.querySelector('.comment-form input')?.focus();
   });
   document.addEventListener('keydown', ev => {

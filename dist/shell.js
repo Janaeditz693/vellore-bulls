@@ -25,7 +25,8 @@ const symbols = {
 };
 const uiIcon = (name) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(symbols[name]||'')+'</svg>';
 const asset = name => 'assets/'+name;
-const me = {name:'Alex Morgan',avatar:asset('avatar-alex.jpg'),handle:'@alexmorgan'};
+const {uid,name,avatar,handle} = window.velloreAccount;
+const me = {uid,name,avatar,handle};
 const people = [
   ['Maya Chen','maya','@mayachen'],['Noah Williams','noah','@noahw'],['Ella Brooks','ella','@ellabrooks'],
   ['Jules Rivera','jules','@julesrivera'],['Sam Taylor','sam','@samtaylor'],
@@ -50,8 +51,9 @@ const tamilNav = {feed:'ஊர் செய்திகள்', friends:'நண�
 const shortcuts = [['feed','News Feed','feed'],['friends','Friends','users'],['communities','Communities','groups'],['events','Events','events'],['saved','Saved','saved']];
 const $el = selector => document.querySelector(selector);
 const escapeUI = value => String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-const storeRead = (k,fallback) => {try{return JSON.parse(localStorage.getItem('square-ui-'+k))??fallback}catch{return fallback}};
-const storeWrite = (k,v) => {try{localStorage.setItem('square-ui-'+k,JSON.stringify(v));return true}catch{window.Square?.toast('Your browser could not save this change.');return false}};
+const storageKey = k => k==='theme' ? themeStorageKey : 'vellore-ui-'+me.uid+':'+k;
+const storeRead = (k,fallback) => {try{return JSON.parse(localStorage.getItem(storageKey(k)))??fallback}catch{return fallback}};
+const storeWrite = (k,v) => {try{localStorage.setItem(storageKey(k),JSON.stringify(v));return true}catch{window.Square?.toast('Your browser could not save this change.');return false}};
 function thumb(id) {
   const shapes = {
     studio:'<path d="M15 15C6 15 3 9 6.4 5.7s9 .7 8.6 9.3C15 6 21 3 24.3 6.4s-.7 9-9.3 8.6c9 0 12 6 8.6 9.3s-9-.7-8.6-9.3c0 9-6 12-9.3 8.6S6.4 14.6 15 15Z" fill="#e8d7ff"/>',
@@ -63,6 +65,8 @@ function thumb(id) {
 function buildShell() {
   document.querySelectorAll('[data-icon]').forEach(node=>node.innerHTML=uiIcon(node.dataset.icon));
   document.querySelectorAll('.me-img').forEach(node=>node.src=me.avatar);
+  $el('.side-profile strong').textContent=me.name;
+  $el('.side-profile small').textContent=me.handle;
   $el('#main-nav').innerHTML=shortcuts.map(([id,name,icon])=>'<a class="nav-item" href="#'+id+'" data-view="'+id+'">'+uiIcon(icon)+'<span>'+name+'<small lang="ta">'+tamilNav[id]+'</small></span></a>').join('');
   $el('#community-nav').innerHTML=communityList.map(c=>'<a class="community-item" href="#community-'+c.id+'" data-view="community-'+c.id+'">'+thumb(c.id)+'<span>'+c.name+'</span></a>').join('');
   $el('#contacts-list').innerHTML=[people[5],people[6],people[2]].map(p=>'<button class="person-row contact-row" data-contact="'+p.name+'"><span class="avatar-wrap"><img class="avatar" src="'+p.avatar+'" alt=""><i class="status-dot"></i></span><strong>'+p.name+'</strong>'+uiIcon('message')+'</button>').join('');
@@ -163,7 +167,8 @@ function act(kind) {
     case 'messages':shellDialog('Messages',people.map(p=>personButton(p,true)).join(''));break;
     case 'notifications':storeWrite('notifications-read',true);$el('#notification-button').classList.remove('unread');shellDialog('Notifications','<button class="directory-person" data-story="maya"><img class="avatar" src="'+people[0].avatar+'" alt=""><span class="name-pair"><strong>Maya Chen added a story.</strong><small>2 hours ago</small></span></button><button class="directory-person" data-action="event">'+thumb('studio')+'<span class="name-pair"><strong>Vellore Growers added an event.</strong><small>Village Seed Exchange</small></span></button>');break;
     case 'settings':
-      shellDialog('Settings',`<label class="setting-row">Theme<select id="theme-setting">
+      shellDialog('Settings',`<div class="account-settings"><strong>${escapeUI(me.name)}</strong><button type="button" class="pv-btn" id="account-sign-out">Sign out</button></div>
+        <label class="setting-row">Theme<select id="theme-setting">
         <option value="light">Light</option><option value="dark">Dark</option><option value="system">Use device setting</option>
         </select></label>
         <label class="setting-row">Default feed order<select id="sort-setting">
@@ -171,6 +176,11 @@ function act(kind) {
         </select></label>`);
       $el('#theme-setting').value=themePreference;
       $el('#sort-setting').value=sortMode;
+      $el('#account-sign-out').onclick=async event=>{
+        const button=event.currentTarget;
+        button.disabled=true;
+        try{await window.velloreAccount.signOut()}catch{button.disabled=false;window.Square.toast('Sign-out failed. Please try again.')}
+      };
       break;
   }
 }
@@ -207,7 +217,7 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('hashchange',showRoute);
 window.addEventListener('square:stories',renderStories);
 document.addEventListener('square:stories',renderStories);
-document.addEventListener('DOMContentLoaded',()=>{
+function initializeVillage(){
   buildShell();renderStories();showRoute();
   if(storeRead('notifications-read',false))$el('#notification-button').classList.remove('unread');
-});
+}
