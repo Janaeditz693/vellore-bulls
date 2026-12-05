@@ -162,7 +162,16 @@ function act(kind) {
     case 'event':shellDialog('Event details',eventInfo());break;
     case 'messages':shellDialog('Messages',people.map(p=>personButton(p,true)).join(''));break;
     case 'notifications':storeWrite('notifications-read',true);$el('#notification-button').classList.remove('unread');shellDialog('Notifications','<button class="directory-person" data-story="maya"><img class="avatar" src="'+people[0].avatar+'" alt=""><span class="name-pair"><strong>Maya Chen added a story.</strong><small>2 hours ago</small></span></button><button class="directory-person" data-action="event">'+thumb('studio')+'<span class="name-pair"><strong>Vellore Growers added an event.</strong><small>Village Seed Exchange</small></span></button>');break;
-    case 'settings':shellDialog('Feed settings','<label class="setting-row">Default feed order<select id="sort-setting"><option value="default">For you</option><option value="latest">Most recent</option><option value="popular">Most liked</option></select></label>');$el('#sort-setting').value=sortMode;break;
+    case 'settings':
+      shellDialog('Settings',`<label class="setting-row">Theme<select id="theme-setting">
+        <option value="light">Light</option><option value="dark">Dark</option><option value="system">Use device setting</option>
+        </select></label>
+        <label class="setting-row">Default feed order<select id="sort-setting">
+        <option value="default">For you</option><option value="latest">Most recent</option><option value="popular">Most liked</option>
+        </select></label>`);
+      $el('#theme-setting').value=themePreference;
+      $el('#sort-setting').value=sortMode;
+      break;
   }
 }
 document.addEventListener('click',e=>{
@@ -184,7 +193,13 @@ document.addEventListener('submit',e=>{
   if(e.target.id==='search-form'){e.preventDefault();const q=$el('#global-search').value.trim();if(q){location.hash='search/'+encodeURIComponent(q);$el('#global-search').blur()}else location.hash='feed'}
   if(e.target.id==='chat-form'){e.preventDefault();const name=e.target.dataset.name,text=e.target.querySelector('input').value.trim();if(!text)return;const all=storeRead('messages',{});all[name]=[...(all[name]||[]),text];if(storeWrite('messages',all))contactDialog(name)}
 });
-document.addEventListener('change',e=>{if(e.target.id==='sort-setting'){sortMode=e.target.value;storeWrite('sort',sortMode);showRoute();window.Square.toast('Feed order saved.')}});
+document.addEventListener('change',e=>{
+  if(e.target.id==='theme-setting'){
+    applyTheme(e.target.value);
+    storeWrite('theme',themePreference);
+  }
+  if(e.target.id==='sort-setting'){sortMode=e.target.value;storeWrite('sort',sortMode);showRoute();window.Square.toast('Feed order saved.')}
+});
 document.addEventListener('keydown',e=>{
   if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest('input,textarea,select,[contenteditable=true]')&&!$el('#dialog').open){e.preventDefault();$el('#global-search').focus()}
   if(e.key==='Escape'){toggleNav(false);$el('#sort-menu').hidden=true;$el('#sort-toggle').setAttribute('aria-expanded','false')}
