@@ -1,0 +1,28 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each feedPosts document is an intentionally public post. Private settings,
+    // messages and account emails are never part of this collection.
+    match /feedPosts/{postId} {
+      function validPost() {
+        let p = request.resource.data;
+        return p.keys().hasAll(['uid','name','handle','avatar','text','photo','publishedAt'])
+          && p.keys().hasOnly(['uid','name','handle','avatar','text','photo','publishedAt'])
+          && postId.matches('[a-zA-Z0-9-]{8,64}')
+          && !(postId in ['studio-morning','vellore-sandhai','village-ground','outside'])
+          && p.uid == request.auth.uid && p.publishedAt == request.time
+          && p.name is string && p.name.size() > 0 && p.name.size() <= 160
+          && p.handle is string && p.handle.size() <= 170
+          && p.avatar is string && p.avatar.size() <= 2048
+          && (p.avatar == 'assets/bulls-logo-48.png' || p.avatar.matches('https://lh[0-9]+[.]googleusercontent[.]com/[^<>"]+'))
+          && p.text is string && p.text.size() <= 4300
+          && p.photo is string && p.photo.size() <= 900000
+          && (p.photo == '' || p.photo.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+'))
+          && (p.text.size() > 0 || p.photo.size() > 0);
+      }
+      allow get: if true;
+      allow list: if request.query.limit != null && request.query.limit <= 40;
+      allow create: if request.auth != null && validPost();
+    }
+  }
+}

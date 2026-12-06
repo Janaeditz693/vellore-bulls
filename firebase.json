@@ -1,6 +1,12 @@
 {
+  "firestore": {
+    "database": "(default)",
+    "location": "asia-south1",
+    "rules": "firestore.rules"
+  },
   "auth": {
     "providers": {
+      "emailPassword": true,
       "googleSignIn": {
         "authorizedRedirectUris": [
           "https://vellore-bulls-nycsem.firebaseapp.com/__/auth/handler",

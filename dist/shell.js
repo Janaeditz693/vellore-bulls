@@ -67,6 +67,14 @@ function buildShell() {
   document.querySelectorAll('.me-img').forEach(node=>node.src=me.avatar);
   $el('.side-profile strong').textContent=me.name;
   $el('.side-profile small').textContent=me.handle;
+  if (!me.uid) {
+    const button=$el('.account-button');
+    button.textContent='Sign in';
+    button.className='guest-account-button';
+    button.setAttribute('aria-label','Sign in or create an account');
+    $el('.side-profile small').textContent='Sign in or create an account';
+    $el('.side-profile .status-dot').hidden=true;
+  }
   $el('#main-nav').innerHTML=shortcuts.map(([id,name,icon])=>'<a class="nav-item" href="#'+id+'" data-view="'+id+'">'+uiIcon(icon)+'<span>'+name+'<small lang="ta">'+tamilNav[id]+'</small></span></a>').join('');
   $el('#community-nav').innerHTML=communityList.map(c=>'<a class="community-item" href="#community-'+c.id+'" data-view="community-'+c.id+'">'+thumb(c.id)+'<span>'+c.name+'</span></a>').join('');
   $el('#contacts-list').innerHTML=[people[5],people[6],people[2]].map(p=>'<button class="person-row contact-row" data-contact="'+p.name+'"><span class="avatar-wrap"><img class="avatar" src="'+p.avatar+'" alt=""><i class="status-dot"></i></span><strong>'+p.name+'</strong>'+uiIcon('message')+'</button>').join('');
@@ -146,6 +154,7 @@ function renderAlternate(community) {
   }
 }
 function contactDialog(name) {
+  if (!me.uid) { window.velloreAccount.prompt('Sign in to send a message.'); return; }
   const p=people.find(p=>p.name===name);if(!p)return;
   const msgs=storeRead('messages',{})[name]||[];
   shellDialog(p.name,'<div class="chat-contact"><img class="avatar" src="'+p.avatar+'" alt=""><span>'+p.handle+'</span></div><div class="chat-log">'+(msgs.length?msgs.map(m=>'<p>'+escapeUI(m)+'</p>').join(''):'<span class="muted">Start a conversation with '+p.name.split(' ')[0]+'.</span>')+'</div><form id="chat-form" data-name="'+p.name+'"><input required maxlength="2000" aria-label="Message" placeholder="Write a message…"><button class="primary-button" aria-label="Send message">'+uiIcon('send')+'</button></form>');
@@ -158,6 +167,7 @@ function openProfile(name=me.name) {
   location.hash=profileLink(p);
 }
 function act(kind) {
+  if(!me.uid && ['profile','messages','notifications'].includes(kind)){window.velloreAccount.prompt();return}
   switch(kind) {
     case 'menu':toggleNav();break;
     case 'profile':openProfile();break;
@@ -167,7 +177,7 @@ function act(kind) {
     case 'messages':shellDialog('Messages',people.map(p=>personButton(p,true)).join(''));break;
     case 'notifications':storeWrite('notifications-read',true);$el('#notification-button').classList.remove('unread');shellDialog('Notifications','<button class="directory-person" data-story="maya"><img class="avatar" src="'+people[0].avatar+'" alt=""><span class="name-pair"><strong>Maya Chen added a story.</strong><small>2 hours ago</small></span></button><button class="directory-person" data-action="event">'+thumb('studio')+'<span class="name-pair"><strong>Vellore Growers added an event.</strong><small>Village Seed Exchange</small></span></button>');break;
     case 'settings':
-      shellDialog('Settings',`<div class="account-settings"><strong>${escapeUI(me.name)}</strong><button type="button" class="pv-btn" id="account-sign-out">Sign out</button></div>
+      shellDialog('Settings',`<div class="account-settings"><strong>${escapeUI(me.name)}</strong><button type="button" class="pv-btn" id="account-sign-out">${me.uid?'Sign out':'Sign in'}</button></div>
         <label class="setting-row">Theme<select id="theme-setting">
         <option value="light">Light</option><option value="dark">Dark</option><option value="system">Use device setting</option>
         </select></label>
@@ -177,6 +187,7 @@ function act(kind) {
       $el('#theme-setting').value=themePreference;
       $el('#sort-setting').value=sortMode;
       $el('#account-sign-out').onclick=async event=>{
+        if(!me.uid){window.velloreAccount.prompt();return}
         const button=event.currentTarget;
         button.disabled=true;
         try{await window.velloreAccount.signOut()}catch{button.disabled=false;window.Square.toast('Sign-out failed. Please try again.')}
@@ -194,6 +205,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.story){openDialogClose();window.Square.story(b.dataset.story)}
   if(b.dataset.contact)contactDialog(b.dataset.contact);
   if(b.dataset.person)openProfile(b.dataset.person);
+  if(!me.uid && b.hasAttribute('data-rsvp')){window.velloreAccount.prompt('Sign in to attend this event.');return}
   if(b.hasAttribute('data-rsvp')){const attending=!storeRead('seed-swap-rsvp',false);if(storeWrite('seed-swap-rsvp',attending)){document.querySelectorAll('[data-rsvp]').forEach(btn=>btn.textContent=attending?'✓ Going':'Attend event');window.Square.toast(attending?'You’re going to the seed exchange.':'Attendance updated.')}}
   if(b.id==='sort-toggle'){$el('#sort-menu').hidden=!$el('#sort-menu').hidden;b.setAttribute('aria-expanded',String(!$el('#sort-menu').hidden))}
   if(b.dataset.sort){sortMode=b.dataset.sort;storeWrite('sort',sortMode);$el('#sort-menu').hidden=true;$el('#sort-toggle').setAttribute('aria-expanded','false');showRoute()}

@@ -18,12 +18,13 @@ function profileTabs(person) {
 function readProfileRoute(slug) {
   const [route,handle,tab='posts']=slug.split('/');
   if(route!=='profile')return null;
-  const person=!handle||handle==='member-'+encodeURIComponent(me.uid)?me:people.find(p=>p.handle.slice(1)===handle);
+  const member=handle?.startsWith('member-') && window.Square?.posts().find(post=>post.uid && 'member-'+encodeURIComponent(post.uid)===handle);
+  const person=me.uid&&(!handle||handle==='member-'+encodeURIComponent(me.uid))?me:member||people.find(p=>p.handle.slice(1)===handle);
   if(!person)return null;
   return {person,tab:profileTabs(person).includes(tab)?tab:'posts'};
 }
 function profileInfo(person) {
-  const defaults=person===me?{role:'Community member',location:'',bio:'',interests:[]}:profileDetails[person.handle.slice(1)];
+  const defaults=person.uid?{role:'Community member',location:'',bio:'',interests:[]}:profileDetails[person.handle.slice(1)];
   return person===me ? {...defaults,...storeRead('profile-details',{}),interests:defaults.interests} : defaults;
 }
 function renderProfile({person,tab}) {
@@ -54,7 +55,7 @@ function renderProfile({person,tab}) {
     <div class="pv-tags">${interests.map(c=>`<a href="#community-${c.id}" class="pv-tag pv-${c.id}">${escapeUI(c.type)}</a>`).join('')}</div>
     <div class="pv-counts"><a href="${link}"><b>${posts.length}</b> ${posts.length===1?'post':'posts'}</a>${own?`<a href="${profileLink(person,'friends')}"><b>${people.length}</b> friends</a>`:`<a href="${profileLink(person,'replies')}"><b>${replies.length}</b> ${replies.length===1?'reply':'replies'}</a>`}</div>
     <div class="pv-about"><h3>About</h3><p>${escapeUI(info.bio)}</p></div>
-    <div class="pv-actions">${own?'<button class="pv-btn" data-profile-edit>Edit profile</button>':`<button class="pv-btn" data-contact="${escapeUI(person.name)}">${uiIcon('message')}Message</button>`}<button class="pv-btn pv-share" data-profile-share aria-label="Share profile" title="Share profile">${uiIcon('arrow-up-right')}</button></div>
+    <div class="pv-actions">${own?'<button class="pv-btn" data-profile-edit>Edit profile</button>':person.uid?'':`<button class="pv-btn" data-contact="${escapeUI(person.name)}">${uiIcon('message')}Message</button>`}<button class="pv-btn pv-share" data-profile-share aria-label="Share profile" title="Share profile">${uiIcon('arrow-up-right')}</button></div>
     <nav class="pv-tabs" aria-label="Profile sections">${profileTabs(person).map(t=>`<a href="${profileLink(person,t)}" ${t===tab?'aria-current="page"':''}>${t[0].toUpperCase()+t.slice(1)}</a>`).join('')}</nav>
     <section class="pv-content" aria-label="${escapeUI(tab)}">${content}</section></div></article>`;
 }
@@ -84,5 +85,5 @@ document.addEventListener('submit',event=>{
 });
 document.addEventListener('square:posts',()=>{
   const profile=readProfileRoute(location.hash.slice(1));
-  if(profile)renderProfile(profile);
+  if(profile){if(currentView==='profile')renderProfile(profile);else showRoute()}
 });

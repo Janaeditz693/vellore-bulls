@@ -9,12 +9,14 @@
   const key = 'vellore.social.v1:'+me.uid;
   const storiesSeen = new Set();
   const openComments = new Set();
+  const publicPosts = new Map();
+  const publicFeed = import('./public-feed.js');
   let filter = {};
   let toastTimer;
   let dialogVersion = 0;
   let state;
   try {
-    state = JSON.parse(localStorage.getItem(key) || '{}') || {};
+    state = me.uid ? JSON.parse(localStorage.getItem(key) || '{}') || {} : {};
   } catch {
     state = {};
   }
@@ -86,6 +88,7 @@
     }, 2800);
   }
   function persist(next) {
+    if (!me.uid) return false;
     try {
       localStorage.setItem(key, JSON.stringify(next));
       state = next;
@@ -104,7 +107,9 @@
     return new Date(date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   }
   function posts() {
-    return [...state.localPosts, ...seededPosts].map(post => {
+    const memberPosts=[...publicPosts.values(), ...state.localPosts.filter(post=>!publicPosts.has(post.id))];
+    memberPosts.sort((a,b)=>b.created-a.created);
+    return [...memberPosts, ...seededPosts].map(post => {
       const change = state.changes[post.id] || {};
       return {
         ...post, ...change,
@@ -118,7 +123,28 @@
     renderPosts();
     document.dispatchEvent(new CustomEvent('square:posts'));
   }
+  async function loadSharedLink() {
+    if (!location.hash.startsWith('#post-')) return;
+    const id=location.hash.slice(6);
+    if (!posts().some(post=>post.id===id)) {
+      try {
+        const post=await (await publicFeed).find(id);
+        if (!post) { toast('This post is unavailable.'); return; }
+        publicPosts.set(id,post);
+        notifyPosts();
+      } catch { toast('This post could not load. Please refresh to try again.'); }
+    }
+    followLink();
+  }
+  async function loadPublicFeed() {
+    try {
+      for(const post of await (await publicFeed).latest()) publicPosts.set(post.id,post);
+      notifyPosts();
+    } catch { toast('Community posts could not load. Refresh to try again.'); }
+    await loadSharedLink();
+  }
   function changePost(id, delta) {
+    if (!window.velloreAccount.prompt('Sign in or create an account to interact with this post.')) return false;
     const changes = { ...state.changes, [id]: { ...state.changes[id], ...delta } };
     if (!persist({ ...state, changes })) return false;
     notifyPosts();
@@ -149,7 +175,7 @@
       <button type="button" class="post-action" data-act="comment" aria-expanded="${panel}">${icon('comment')}<span>Comment</span></button>
       <button type="button" class="post-action" data-act="share">${icon('share')}<span>Share</span></button>
       <button type="button" class="post-action save-action${post.saved ? ' is-active saved' : ''}" data-act="save" aria-pressed="${!!post.saved}" aria-label="${post.saved ? 'Unsave' : 'Save'} post">${icon('bookmark')}<span>${post.saved ? 'Saved' : 'Save'}</span></button></div>
-      ${panel ? `<div class="post-comments"><ul>${commentList}</ul><form class="comment-form">${avatar(me)}<input aria-label="Your comment" placeholder="Write a comment…" required maxlength="1000"><button class="icon-button" aria-label="Post comment">${icon('send',17)}</button></form></div>` : ''}
+      ${panel ? `<div class="post-comments"><ul>${commentList}</ul>${me.uid?`<form class="comment-form">${avatar(me)}<input aria-label="Your comment" placeholder="Write a comment…" required maxlength="1000"><button class="icon-button" aria-label="Post comment">${icon('send',17)}</button></form>`:'<button class="text-btn" data-act="comment">Sign in to comment</button>'}</div>` : ''}
     </article>`;
   }
   function renderPosts(options) {
@@ -213,6 +239,7 @@
     }
   }
   function compose(mode = 'text', initialText = '') {
+    if (!window.velloreAccount.prompt('Sign in or create an account to post in the village feed.')) return;
     const isStory = mode === 'story';
     const extra = mode === 'feeling' ? '<label class="form-field">Feeling<select name="detail"><option value="">Choose a feeling</option><option>Happy</option><option>Inspired</option><option>Grateful</option><option>Excited</option></select></label>' :
       mode === 'checkin' ? '<label class="form-field">Location<input name="detail" placeholder="Where are you?" maxlength="100"></label>' :
@@ -261,10 +288,10 @@
       photo = ''; upload.value = ''; loading = false;
       preview.hidden = true; preview.replaceChildren(); update();
     });
-    form.addEventListener('submit', ev => {
+    const id = crypto.randomUUID?.() || Math.random().toString(36).slice(2);
+    form.addEventListener('submit', async ev => {
       ev.preventDefault();
       if (loading) return;
-      const id = crypto.randomUUID?.() || Math.random().toString(36).slice(2);
       const detail = form.elements.detail?.value.trim();
       let text = edit.value.trim();
       if (detail) {
@@ -279,7 +306,12 @@
         document.dispatchEvent(new CustomEvent('square:stories'));
       } else {
         const post = { id, ...me, text, created: Date.now(), photos: photo ? [photo] : [], likes: 0, shares: 0, comments: [] };
-        if (!persist({ ...state, localPosts: [post, ...state.localPosts] })) return;
+        loading=true; update();
+        try { publicPosts.set(post.id,await (await publicFeed).publish(post)); }
+        catch(error) {
+          toast(error.code ? 'Your post could not be published. Please try again.' : error.message);
+          loading=false; update(); return;
+        }
         notifyPosts();
       }
       closeDialog();
@@ -324,6 +356,16 @@
   async function copyPost(p) {
     const url = new URL(window.location.href);
     url.hash = 'post-' + p.id;
+    if (!window.velloreAccount.prompt('Sign in, create an account, or copy the link as a guest.',url.href)) return;
+    if(p.uid===me.uid && !publicPosts.has(p.id)) {
+      showDialog('Share this post publicly?', '<div class="dialog-body"><p>This older post is saved on this device. Publish it so anyone with the link can read it.</p><button class="primary-button" id="publish-share">Publish and share</button></div>', 'share');
+      document.getElementById('publish-share').onclick=async event=>{
+        const button=event.currentTarget;button.disabled=true;
+        try{publicPosts.set(p.id,await (await publicFeed).publish(p));closeDialog();await copyPost(p)}
+        catch{button.disabled=false;toast('The post could not be shared. Please try again.')}
+      };
+      return;
+    }
     try {
       await navigator.clipboard.writeText(url.href);
       toast('Post link copied.');
@@ -362,6 +404,7 @@
         break;
       }
       case 'comment': {
+        if (!me.uid && !button.classList.contains('comment-count')) {window.velloreAccount.prompt('Sign in or create an account to comment.');return}
         if (openComments.has(p.id)) openComments.delete(p.id);
         else openComments.add(p.id);
         renderPosts();
@@ -403,12 +446,12 @@
     const card = document.getElementById(location.hash.slice(1));
     card?.scrollIntoView({ block: 'start' });
   }
-  window.Square = { compose, story, createStory: () => compose('story'), stories, renderPosts, posts, closeDialog, toast };
+  window.Square = { compose, story, createStory: () => compose('story'), stories, renderPosts, posts, closeDialog, toast, loadPublicFeed };
   function init() {
     renderPosts();
     if (location.hash.startsWith('#post-')) requestAnimationFrame(followLink);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
-  window.addEventListener('hashchange', followLink);
+  window.addEventListener('hashchange', loadSharedLink);
 })();
