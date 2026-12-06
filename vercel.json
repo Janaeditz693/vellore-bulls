@@ -1,4 +1,14 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/api/post-images/:path*",
+      "destination": "https://vellore-bulls.woollycamellia128.chatgpt.site/api/post-images/:path*"
+    },
+    {
+      "source": "/media/:path*",
+      "destination": "https://vellore-bulls.woollycamellia128.chatgpt.site/media/:path*"
+    }
+  ]
 }

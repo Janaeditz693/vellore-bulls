@@ -16,8 +16,9 @@ service cloud.firestore {
           && p.avatar is string && p.avatar.size() <= 2048
           && (p.avatar == 'assets/bulls-logo-48.png' || p.avatar.matches('https://lh[0-9]+[.]googleusercontent[.]com/[^<>"]+'))
           && p.text is string && p.text.size() <= 4300
-          && p.photo is string && p.photo.size() <= 900000
-          && (p.photo == '' || p.photo.matches('data:image/jpeg;base64,[A-Za-z0-9+/=]+'))
+          && p.photo is string && p.photo.size() <= 290
+          && (p.photo == '' || (p.uid.matches('[a-zA-Z0-9_-]{1,128}')
+            && p.photo.matches('/media/'+p.uid+'/'+postId+'/[a-f0-9]{64}[.]jpg')))
           && (p.text.size() > 0 || p.photo.size() > 0);
       }
       allow get: if true;
