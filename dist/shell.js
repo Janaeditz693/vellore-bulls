@@ -37,16 +37,7 @@ const communityList = [
   {id:'photo',name:'Sandhai Circle',members:'1.6k',type:'Village markets',desc:'வாரச் சந்தை · Share weekly market finds, seasonal produce and recipes from home.'},
   {id:'trail',name:'Village Sports Club',members:'980',type:'Sports',desc:'விளையாட்டு · Find neighbours for a game of kabaddi, volleyball or cricket.'}
 ];
-const studioPhotos = ['studio-main.jpg','studio-meeting.jpg','studio-detail.jpg'].map(asset);
-const storyData = [
-  {...people[5],id:'meena',time:'30 minutes ago',image:asset('sandhai.webp')},
-  {...people[6],id:'kavin',time:'1 hour ago',image:asset('village.webp')},
-  {...people[0],id:'maya',time:'2 hours ago',image:studioPhotos[0]},
-  {...people[1],id:'noah',time:'3 hours ago',image:asset('outdoors.jpg')},
-  {...people[2],id:'ella',time:'5 hours ago',image:studioPhotos[2]}
-];
-window.SquareConfig = {me,people,photos:studioPhotos,communities:communityList,stories:storyData,
-  authors:{maya:people[0],second:people[3]},secondPhoto:asset('outdoors.jpg')};
+window.SquareConfig = {me,people,communities:communityList};
 const tamilNav = {feed:'ஊர் செய்திகள்', friends:'நண்பர்கள்', communities:'குழுக்கள்', events:'நிகழ்வுகள்', saved:'சேமித்தவை'};
 const shortcuts = [['feed','News Feed','feed'],['friends','Friends','users'],['communities','Communities','groups'],['events','Events','events'],['saved','Saved','saved']];
 const $el = selector => document.querySelector(selector);
@@ -80,7 +71,7 @@ function buildShell() {
   $el('#contacts-list').innerHTML=[people[5],people[6],people[2]].map(p=>'<button class="person-row contact-row" data-contact="'+p.name+'"><span class="avatar-wrap"><img class="avatar" src="'+p.avatar+'" alt=""><i class="status-dot"></i></span><strong>'+p.name+'</strong>'+uiIcon('message')+'</button>').join('');
 }
 function renderStories() {
-  const stories=window.Square?.stories?.()||storyData;
+  const stories=window.Square?.stories?.()||[];
   const visible=stories.slice(0,3);
   $el('#stories-list').innerHTML='<button class="person-row" data-action="create-story"><span class="add-story">'+uiIcon('plus')+'</span><span class="name-pair"><strong>Create a story</strong><small>Share a moment</small></span></button>'+visible.map(story=>'<button class="person-row" data-story="'+escapeUI(story.id)+'"><span class="story-ring '+(story.seen?'seen':'')+'"><img class="avatar" src="'+escapeUI(story.avatar)+'" alt=""></span><span class="name-pair"><strong>'+escapeUI(story.name)+'</strong><small>'+escapeUI(story.time)+'</small></span></button>').join('');
   $el('#mobile-story-list').innerHTML='<button data-action="create-story"><span class="add-story">'+uiIcon('plus')+'</span><small>Your story</small></button>'+visible.map(story=>'<button data-story="'+escapeUI(story.id)+'"><span class="story-ring '+(story.seen?'seen':'')+'"><img class="avatar" src="'+escapeUI(story.avatar)+'" alt=""></span><small>'+escapeUI(story.name.split(' ')[0])+'</small></button>').join('');
@@ -175,7 +166,7 @@ function act(kind) {
     case 'all-stories':shellDialog('Stories','<button class="directory-person" data-action="create-story"><span class="add-story">'+uiIcon('plus')+'</span><strong>Create a story</strong></button>'+window.Square.stories().map(s=>'<button class="directory-person" data-story="'+escapeUI(s.id)+'"><span class="story-ring"><img class="avatar" src="'+escapeUI(s.avatar)+'" alt=""></span><span class="name-pair"><strong>'+escapeUI(s.name)+'</strong><small>'+escapeUI(s.time)+'</small></span>'+uiIcon('chevron-right')+'</button>').join(''));break;
     case 'event':shellDialog('Event details',eventInfo());break;
     case 'messages':shellDialog('Messages',people.map(p=>personButton(p,true)).join(''));break;
-    case 'notifications':storeWrite('notifications-read',true);$el('#notification-button').classList.remove('unread');shellDialog('Notifications','<button class="directory-person" data-story="maya"><img class="avatar" src="'+people[0].avatar+'" alt=""><span class="name-pair"><strong>Maya Chen added a story.</strong><small>2 hours ago</small></span></button><button class="directory-person" data-action="event">'+thumb('studio')+'<span class="name-pair"><strong>Vellore Growers added an event.</strong><small>Village Seed Exchange</small></span></button>');break;
+    case 'notifications':storeWrite('notifications-read',true);$el('#notification-button').classList.remove('unread');shellDialog('Notifications','<button class="directory-person" data-action="event">'+thumb('studio')+'<span class="name-pair"><strong>Vellore Growers added an event.</strong><small>Village Seed Exchange</small></span></button>');break;
     case 'settings':
       shellDialog('Settings',`<div class="account-settings"><strong>${escapeUI(me.name)}</strong><button type="button" class="pv-btn" id="account-sign-out">${me.uid?'Sign out':'Sign in'}</button></div>
         <label class="setting-row">Theme<select id="theme-setting">

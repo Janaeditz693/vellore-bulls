@@ -3,9 +3,6 @@
 
   const config = window.SquareConfig || {};
   const me = config.me;
-  const maya = { name: 'Maya Chen', avatar: 'assets/avatar-maya.jpg', ...config.authors?.maya };
-  const second = { name: 'Noah Williams', avatar: 'assets/avatar-noah.jpg', ...config.authors?.second };
-  const photos = config.photos || ['assets/studio-main.jpg', 'assets/studio-meeting.jpg', 'assets/studio-detail.jpg'];
   const key = 'vellore.social.v1:'+me.uid;
   const storiesSeen = new Set();
   const openComments = new Set();
@@ -22,35 +19,6 @@
   }
   state = { localPosts: [], changes: {}, stories: [], seen: [], ...state };
   state.seen.forEach(id => storiesSeen.add(id));
-
-  const firstPost = {
-    id: 'studio-morning', ...maya, time: '2 hours ago', likes: 128, shares: 6,
-    text: 'A slow morning at the studio. We finally moved into our new space, and the light here is something else. ☀️',
-    photos, alt: ['A sunlit creative studio', 'Inside the studio meeting room', 'A quiet corner of the studio'],
-    comments: [
-      { name: 'Olivia Brooks', text: 'That natural light! What a beautiful place to work.' },
-      { name: 'Jamie Park', text: 'So happy for you and the team!' },
-      { name: 'Leo Carter', text: 'Love the new space, Maya.' },
-    ],
-  };
-  const nextPost = {
-    id: 'outside', ...second, time: '4 hours ago', likes: 64, shares: 2,
-    text: 'Took the long way home this weekend. Sometimes the best part of the day is the detour. 🌿',
-    photos: [config.secondPhoto || 'assets/outdoors.jpg'], alt: ['A view from a weekend outdoors'],
-    comments: [{ name: 'Maya Chen', text: 'This is such a peaceful view.' }],
-  };
-  const marketPost = {
-    id: 'vellore-sandhai', ...config.people.find(p => p.handle === '@meenaravi'), time: '30 minutes ago', likes: 38, shares: 2,
-    text: 'இன்றைய சந்தையில் என்ன வாங்கினீங்க? Brought home brinjal and a bunch of curry leaves from the weekly sandhai. What’s cooking in your village today?',
-    photos: ['assets/sandhai.webp'], alt: ['Vegetables in woven baskets at a Tamil village market'],
-    comments: [{name:'Kavin Selvam',text:'எங்க வீட்டில் கத்தரிக்காய் குழம்பு! Brinjal kuzhambu at our place.'}]
-  };
-  const sportsPost = {
-    id: 'village-ground', ...config.people.find(p => p.handle === '@kavinselvam'), time: '1 hour ago', likes: 19, shares: 1,
-    text: 'மாலை விளையாட்டு! We’re getting a friendly volleyball game together after work. Who’s bringing the ball?',
-    photos: [], comments: []
-  };
-  const seededPosts = [marketPost, sportsPost, firstPost, nextPost];
 
   function h(value) {
     return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -109,7 +77,7 @@
   function posts() {
     const memberPosts=[...publicPosts.values(), ...state.localPosts.filter(post=>!publicPosts.has(post.id))];
     memberPosts.sort((a,b)=>b.created-a.created);
-    return [...memberPosts, ...seededPosts].map(post => {
+    return memberPosts.map(post => {
       const change = state.changes[post.id] || {};
       return {
         ...post, ...change,
@@ -321,13 +289,9 @@
     edit.focus();
     if (mode === 'photo') upload.click();
   }
-  const defaultStories = [
-    { id: 'maya', ...maya, time: '25 min ago', image: photos[0] },
-    { id: 'noah', ...second, time: '1 hour ago', image: config.secondPhoto || 'assets/outdoors.jpg' },
-  ];
   function stories() {
     const own = state.stories.filter(s => Date.now() - s.created < 86400000);
-    return [...own, ...(config.stories || defaultStories)].map((story, i) => {
+    return own.map((story, i) => {
       const id = String(story.id ?? i);
       return { ...story, id, seen: storiesSeen.has(id), time: story.created ? age(story.created) : story.time };
     });
