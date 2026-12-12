@@ -145,7 +145,8 @@ function shellDialog(title,html) {
 }
 const openDialogClose=()=>{if($el('#dialog').open)$el('#dialog').close()};
 function personButton(p,contact=false) {
-  return '<button class="directory-person" '+(contact?'data-contact':'data-person')+'="'+escapeUI(p.name)+'"><img class="avatar" src="'+p.avatar+'" alt=""><span class="name-pair"><strong>'+escapeUI(p.name)+'</strong><small>'+p.handle+'</small></span>'+uiIcon(contact?'message':'chevron-right')+'</button>';
+  if(!contact) return '<a class="directory-person" href="'+profileLink(p)+'"><img class="avatar" src="'+escapeUI(p.avatar)+'" alt=""><span class="name-pair"><strong>'+escapeUI(p.name)+'</strong><small>'+escapeUI(p.handle)+'</small></span>'+uiIcon('chevron-right')+'</a>';
+  return '<button class="directory-person" data-contact="'+escapeUI(p.name)+'"><img class="avatar" src="'+escapeUI(p.avatar)+'" alt=""><span class="name-pair"><strong>'+escapeUI(p.name)+'</strong><small>'+escapeUI(p.handle)+'</small></span>'+uiIcon('message')+'</button>';
 }
 function communityButton(c) {
   return '<a class="directory-person" href="#community-'+c.id+'">'+thumb(c.id)+'<span class="name-pair"><strong>'+c.name+'</strong><small>'+c.members+' members · '+c.type+'</small></span>'+uiIcon('chevron-right')+'</a>';
@@ -167,7 +168,11 @@ function eventCardMarkup(ev, inDialog=false) {
 }
 function renderAlternate(community) {
   const v=$el('#alternate-view');
-  if(currentView==='friends') v.innerHTML='<div class="card directory"><h2>Your friends</h2>'+(people.length?people.map(p=>personButton(p)).join(''):'<p class="muted">No friends yet.</p>')+'</div>';
+  if(currentView==='friends') {
+    const followed=typeof followingList==='function'?followingList():[];
+    const combined=[...followed,...people.filter(p=>!followed.some(f=>f.key===profileKey(p)))];
+    v.innerHTML='<div class="card directory"><h2>Following</h2>'+(combined.length?combined.map(p=>personButton(p)).join(''):'<p class="muted">You’re not following anyone yet.</p>')+'</div>';
+  }
   if(currentView==='communities') v.innerHTML='<div class="card directory"><h2>Your communities</h2>'+(communityList.length?communityList.map(communityButton).join(''):'<p class="muted">No communities yet.</p>')+'</div>';
   if(community)v.innerHTML='<div class="card community-page">'+thumb(community.id)+'<p class="muted">'+community.members+' members · '+community.type+'</p><p>'+community.desc+'</p></div>';
   if(currentView==='events') {

@@ -22,7 +22,9 @@
 .pv-actions { gap: 8px; margin: 17px 0 10px; }
 .pv-btn { border: 1px solid #d6dbe3; border-radius: 22px; min-height: 38px; padding: 0 18px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 600; }
 .pv-btn:hover { background: #f3f5fa; }
-.pv-actions .pv-btn:first-child { flex: 1; }
+.pv-actions > :first-child { flex: 1; }
+.pv-follow { border-radius: 22px; min-height: 38px; }
+.pv-follow.is-following { border-color: #cbd5e1; background: #f8fafc; color: var(--ink); }
 .pv-share { width: 38px; padding: 0; }
 .pv-btn svg, .pv-post > svg { width: 17px; height: 17px; }
 .pv-tabs { gap: 22px; border-bottom: 1px solid var(--line); }

@@ -1,18 +1,31 @@
 const profileDetails = {};
+function profileKey(person) {
+  return person.uid ? 'member-' + encodeURIComponent(person.uid) : person.handle.slice(1);
+}
 function profileLink(person,tab='posts') {
-  const id=person.uid?'member-'+encodeURIComponent(person.uid):person.handle.slice(1);
-  return '#profile/'+id+(tab==='posts'?'':'/'+tab);
+  return '#profile/'+profileKey(person)+(tab==='posts'?'':'/'+tab);
+}
+function followingList() {
+  return me.uid ? storeRead('following', []) : [];
+}
+function isFollowing(person) {
+  const key = profileKey(person);
+  return followingList().some(item => item.key === key);
 }
 function profileTabs(person) {
-  return person===me?['posts','replies','photos','friends']:['posts','replies','photos'];
+  return person===me?['posts','replies','photos','following']:['posts','replies','photos'];
 }
 function readProfileRoute(slug) {
   const [route,handle,tab='posts']=slug.split('/');
   if(route!=='profile')return null;
-  const member=handle?.startsWith('member-') && window.Square?.posts().find(post=>post.uid && 'member-'+encodeURIComponent(post.uid)===handle);
+  const member=handle?.startsWith('member-') && (
+    window.Square?.posts().find(post=>post.uid && 'member-'+encodeURIComponent(post.uid)===handle) ||
+    followingList().find(item=>item.key===handle)
+  );
   const person=me.uid&&(!handle||handle==='member-'+encodeURIComponent(me.uid))?me:member||people.find(p=>p.handle.slice(1)===handle);
   if(!person)return null;
-  return {person,tab:profileTabs(person).includes(tab)?tab:'posts'};
+  const normalizedTab=tab==='friends'?'following':tab;
+  return {person,tab:profileTabs(person).includes(normalizedTab)?normalizedTab:'posts'};
 }
 function profileInfo(person) {
   const defaults=person.uid?{role:'Community member',location:'',bio:'',interests:[]}:(profileDetails[person.handle.slice(1)]||{role:'',location:'',bio:'',interests:[]});
@@ -21,6 +34,8 @@ function profileInfo(person) {
 function renderProfile({person,tab}) {
   const info=profileInfo(person);
   const own=person===me;
+  const followed=!own && isFollowing(person);
+  const following=followingList();
   const all=window.Square.posts();
   const byPerson=item=>person.uid?item.uid===person.uid:!item.uid&&item.name===person.name;
   const posts=all.filter(byPerson);
@@ -36,23 +51,40 @@ function renderProfile({person,tab}) {
     if(photos.length)content='<div class="pv-gallery">'+photos.join('')+'</div>';
   }else if(tab==='replies') {
     content=replies.map(({post,text})=>`<a class="pv-post" href="${postUrl(post)}"><span><small>Reply to ${escapeUI(post.name)}</small><span>${escapeUI(text)}</span></span>${uiIcon('chevron-right')}</a>`).join('');
-  }else content=people.map(p=>personButton(p)).join('');
-  if(!content)content=`<div class="pv-empty"><strong>No ${tab} yet</strong>${own&&tab==='posts'?'<button class="pv-btn" data-compose="text">Create a post</button>':''}</div>`;
+  }else content=[...following,...people.filter(p=>!following.some(f=>f.key===profileKey(p)))].map(p=>personButton(p)).join('');
+  if(!content)content=`<div class="pv-empty"><strong>${tab==='following'?'Not following anyone yet':'No '+tab+' yet'}</strong>${own&&tab==='posts'?'<button class="pv-btn" data-compose="text">Create a post</button>':''}</div>`;
+  const actionMarkup = own
+    ? '<button class="pv-btn" data-profile-edit>Edit profile</button>'
+    : `<button type="button" class="${followed?'pv-btn is-following':'primary-button'} pv-follow" data-profile-follow aria-pressed="${followed}">${uiIcon(followed?'check':'plus')}${followed?'Following':'Follow'}</button>${person.uid?'':`<button class="pv-btn" data-contact="${escapeUI(person.name)}">${uiIcon('message')}Message</button>`}`;
   $el('#alternate-view').innerHTML=`<article class="card pv-card">
     <div class="pv-cover"></div><div class="pv-sheet">
     <img class="pv-avatar" src="${escapeUI(person.avatar)}" alt="${escapeUI(person.name)}">
     <div class="pv-handle">${escapeUI(person.handle)}</div><h2>${escapeUI(person.name)}</h2>
     <p class="pv-meta">${[info.role,info.location].filter(Boolean).map(escapeUI).join(' <span>·</span> ')}</p>
     <div class="pv-tags">${interests.map(c=>`<a href="#community-${c.id}" class="pv-tag pv-${c.id}">${escapeUI(c.type)}</a>`).join('')}</div>
-    <div class="pv-counts"><a href="${link}"><b>${posts.length}</b> ${posts.length===1?'post':'posts'}</a>${own?`<a href="${profileLink(person,'friends')}"><b>${people.length}</b> friends</a>`:`<a href="${profileLink(person,'replies')}"><b>${replies.length}</b> ${replies.length===1?'reply':'replies'}</a>`}</div>
+    <div class="pv-counts"><a href="${link}"><b>${posts.length}</b> ${posts.length===1?'post':'posts'}</a>${own?`<a href="${profileLink(person,'following')}"><b>${following.length}</b> following</a>`:`<a href="${profileLink(person,'replies')}"><b>${replies.length}</b> ${replies.length===1?'reply':'replies'}</a>`}</div>
     <div class="pv-about"><h3>About</h3><p>${escapeUI(info.bio)}</p></div>
-    <div class="pv-actions">${own?'<button class="pv-btn" data-profile-edit>Edit profile</button>':person.uid?'':`<button class="pv-btn" data-contact="${escapeUI(person.name)}">${uiIcon('message')}Message</button>`}<button class="pv-btn pv-share" data-profile-share aria-label="Share profile" title="Share profile">${uiIcon('arrow-up-right')}</button></div>
+    <div class="pv-actions">${actionMarkup}<button class="pv-btn pv-share" data-profile-share aria-label="Share profile" title="Share profile">${uiIcon('arrow-up-right')}</button></div>
     <nav class="pv-tabs" aria-label="Profile sections">${profileTabs(person).map(t=>`<a href="${profileLink(person,t)}" ${t===tab?'aria-current="page"':''}>${t[0].toUpperCase()+t.slice(1)}</a>`).join('')}</nav>
     <section class="pv-content" aria-label="${escapeUI(tab)}">${content}</section></div></article>`;
 }
 document.addEventListener('click',async event=>{
   const route=readProfileRoute(location.hash.slice(1));
   if(!route)return;
+  if(event.target.closest('[data-profile-follow]')&&route.person!==me){
+    if(!me.uid){window.velloreAccount.prompt('Sign in or create an account to follow members.');return}
+    const key=profileKey(route.person);
+    const list=followingList();
+    const exists=list.some(item=>item.key===key);
+    const next=exists
+      ? list.filter(item=>item.key!==key)
+      : [{key,uid:route.person.uid||'',name:route.person.name,handle:route.person.handle,avatar:route.person.avatar},...list];
+    if(storeWrite('following',next)){
+      renderProfile(route);
+      window.Square.toast(exists?'Unfollowed '+route.person.name+'.':'Following '+route.person.name+'.');
+    }
+    return;
+  }
   if(event.target.closest('[data-profile-edit]')&&route.person===me){
     const p=profileInfo(me);
     shellDialog('Edit profile',`<form id="pv-form">
