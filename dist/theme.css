@@ -56,6 +56,15 @@
 [data-theme="dark"] #dialog:not([data-kind="story"]) .dialog-head { background: var(--surface); }
 [data-theme="dark"] #dialog :is(.icon-button, input, select, .chat-log),
 [data-theme="dark"] #pv-form textarea { color: var(--ink); background: var(--control); border-color: var(--line); }
+[data-theme="dark"] #dialog .upload-preview > img { background: #101721; }
+[data-theme="dark"] #dialog .upload-actions button { color: var(--ink); background: rgba(32,35,40,.92); }
+[data-theme="dark"] #dialog .crop-editor { background: var(--control); border-color: var(--line); }
+[data-theme="dark"] #dialog .crop-ratio-btn,
+[data-theme="dark"] #dialog .crop-tool-btn { color: var(--ink); background: var(--surface); border-color: var(--line); }
+[data-theme="dark"] #dialog .crop-ratio-btn:hover,
+[data-theme="dark"] #dialog .crop-tool-btn:hover { background: var(--hover); }
+[data-theme="dark"] #dialog .crop-ratio-btn.is-active { background: var(--yellow); border-color: var(--yellow); color: var(--navy); }
+[data-theme="dark"] #dialog .crop-handle { background: var(--saffron); }
 [data-theme="dark"] #dialog .photo-label:hover { background: var(--hover); }
 [data-theme="dark"] .primary-button { background: var(--yellow); color: var(--navy); }
 [data-theme="dark"] .primary-button:hover { background: var(--saffron); }

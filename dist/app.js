@@ -160,10 +160,23 @@
     } else {
       node.innerHTML = list.map(postMarkup).join('');
     }
+    syncGalleryRatios(node);
     if (!node.children.length) {
       const empty = filter.saved ? 'Your saved posts will appear here.' : query ? 'No posts match your search.' : 'No posts to show yet.';
       node.innerHTML = `<div class="feed-empty post-card"><p>${h(empty)}</p></div>`;
     }
+  }
+  function syncGalleryRatios(root) {
+    root.querySelectorAll('.post-gallery.gallery-1 img').forEach(img => {
+      const applyRatio = () => {
+        if (!img.naturalWidth || !img.naturalHeight) return;
+        const clamped = Math.max(0.65, Math.min(1.91, img.naturalWidth / img.naturalHeight));
+        const gallery = img.closest('.post-gallery');
+        if (gallery) gallery.style.aspectRatio = String(Number(clamped.toFixed(4)));
+      };
+      if (img.complete) applyRatio();
+      else img.addEventListener('load', applyRatio, { once: true });
+    });
   }
   function closeMenus() {
     document.querySelectorAll('.post-menu:not([hidden])').forEach(el => {
@@ -186,14 +199,24 @@
     content.innerHTML = `<div class="dialog-head"><h2 id="square-modal-title">${h(title)}</h2><button type="button" class="icon-button dialog-close" aria-label="Close" data-modal-close>${icon('x')}</button></div>${body}`;
     if (!dialog.open) dialog.showModal();
   }
-  async function imageData(file) {
+  function ratioLabel(w, h) {
+    if (!w || !h) return '';
+    const r = w / h;
+    const known = [[1, 1, '1:1'], [4, 5, '4:5'], [5, 4, '5:4'], [3, 4, '3:4'], [4, 3, '4:3'], [2, 3, '2:3'], [3, 2, '3:2'], [9, 16, '9:16'], [16, 9, '16:9']];
+    for (const [a, b, label] of known) {
+      if (Math.abs(r - a / b) < 0.03) return label;
+    }
+    return r >= 1 ? `${Number(r.toFixed(2))}:1` : `1:${Number((1 / r).toFixed(2))}`;
+  }
+  async function loadSourceImage(file) {
     if (!file?.type.startsWith('image/')) throw new Error('Choose an image file.');
     const address = URL.createObjectURL(file);
     try {
       const img = new Image();
       img.src = address;
       await img.decode();
-      const factor = Math.min(1, 1100 / Math.max(img.width, img.height));
+      const maxSource = 2200;
+      const factor = Math.min(1, maxSource / Math.max(img.width, img.height));
       const canvas = document.createElement('canvas');
       canvas.width = Math.max(1, Math.round(img.width * factor));
       canvas.height = Math.max(1, Math.round(img.height * factor));
@@ -201,10 +224,42 @@
       ctx.fillStyle = '#fff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      return canvas.toDataURL('image/jpeg', .76);
+      return canvas;
     } finally {
       URL.revokeObjectURL(address);
     }
+  }
+  function exportCroppedImage(sourceCanvas, crop) {
+    const sx = Math.max(0, Math.round(crop.x));
+    const sy = Math.max(0, Math.round(crop.y));
+    const sw = Math.max(1, Math.min(sourceCanvas.width - sx, Math.round(crop.w)));
+    const sh = Math.max(1, Math.min(sourceCanvas.height - sy, Math.round(crop.h)));
+    const factor = Math.min(1, 1100 / Math.max(sw, sh));
+    const out = document.createElement('canvas');
+    out.width = Math.max(1, Math.round(sw * factor));
+    out.height = Math.max(1, Math.round(sh * factor));
+    const ctx = out.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.drawImage(sourceCanvas, sx, sy, sw, sh, 0, 0, out.width, out.height);
+    return { data: out.toDataURL('image/jpeg', .82), width: out.width, height: out.height };
+  }
+  function rotateCanvas90(sourceCanvas) {
+    const rotated = document.createElement('canvas');
+    rotated.width = sourceCanvas.height;
+    rotated.height = sourceCanvas.width;
+    const ctx = rotated.getContext('2d');
+    ctx.translate(rotated.width / 2, rotated.height / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(sourceCanvas, -sourceCanvas.width / 2, -sourceCanvas.height / 2);
+    return rotated;
+  }
+  function centeredCropForRatio(w, h, ratio) {
+    if (!ratio) return { x: 0, y: 0, w, h };
+    let cw, ch;
+    if (w / h > ratio) { ch = h; cw = ch * ratio; }
+    else { cw = w; ch = cw / ratio; }
+    return { x: (w - cw) / 2, y: (h - ch) / 2, w: cw, h: ch };
   }
   function compose(mode = 'text', initialText = '') {
     if (!window.velloreAccount.prompt('Sign in or create an account to post in the village feed.')) return;
@@ -226,9 +281,195 @@
     const submit = form.querySelector('[type=submit]');
     const version = dialogVersion;
     let photo = '';
+    let photoWidth = 0;
+    let photoHeight = 0;
+    let sourceCanvas = null;
+    let currentPreset = 'original';
+    let currentCrop = null;
+    let editingPhoto = false;
     let loading = false;
     let loadId = 0;
-    const update = () => { submit.disabled = loading || !(edit.value.trim() || photo || form.elements.detail?.value.trim()); };
+    const update = () => { submit.disabled = loading || editingPhoto || !(edit.value.trim() || photo || form.elements.detail?.value.trim()); };
+    const showPreview = () => {
+      editingPhoto = false;
+      preview.innerHTML = `<img src="${photo}" alt="Selected photo">
+        <div class="upload-actions">
+          <button class="upload-edit-btn" type="button" data-photo-edit>Crop / ratio</button>
+          <button class="icon-button" type="button" data-photo-remove aria-label="Remove selected photo">${icon('x',16)}</button>
+        </div>
+        <div class="upload-meta">${photoWidth} × ${photoHeight} px · ${ratioLabel(photoWidth, photoHeight)}</div>`;
+      preview.hidden = false;
+      update();
+    };
+    const openCropEditor = () => {
+      if (!sourceCanvas) return;
+      editingPhoto = true;
+      update();
+      let workCanvas = sourceCanvas;
+      let preset = currentPreset;
+      const getRatio = key => {
+        if (key === 'original') return workCanvas.width / workCanvas.height;
+        if (key === '4:5') return 4 / 5;
+        if (key === '1:1') return 1;
+        if (key === '4:3') return 4 / 3;
+        if (key === '16:9') return 16 / 9;
+        return null;
+      };
+      let crop = currentCrop ? { ...currentCrop } : centeredCropForRatio(workCanvas.width, workCanvas.height, getRatio(preset));
+      const presets = () => [
+        ['original', `Original (${ratioLabel(workCanvas.width, workCanvas.height)})`],
+        ['4:5', '4:5'],
+        ['1:1', '1:1'],
+        ['4:3', '4:3'],
+        ['16:9', '16:9'],
+        ['free', 'Free']
+      ];
+      preview.innerHTML = `<div class="crop-editor">
+        <div class="crop-ratios" role="group" aria-label="Aspect ratio"></div>
+        <div class="crop-stage">
+          <img class="crop-stage-img" alt="Crop preview">
+          <div class="crop-box" tabindex="0" aria-label="Crop area">
+            <div class="crop-grid"></div>
+            <button type="button" class="crop-handle" data-handle="nw" aria-label="Resize top left"></button>
+            <button type="button" class="crop-handle" data-handle="ne" aria-label="Resize top right"></button>
+            <button type="button" class="crop-handle" data-handle="sw" aria-label="Resize bottom left"></button>
+            <button type="button" class="crop-handle" data-handle="se" aria-label="Resize bottom right"></button>
+          </div>
+        </div>
+        <div class="crop-toolbar">
+          <div class="crop-tools">
+            <button type="button" class="crop-tool-btn" data-crop-rotate>Rotate 90°</button>
+            <button type="button" class="crop-tool-btn" data-crop-reset>Reset</button>
+          </div>
+          <span class="crop-info"></span>
+        </div>
+        <div class="crop-footer">
+          <button type="button" class="crop-tool-btn" data-crop-cancel>Cancel</button>
+          <button type="button" class="primary-button" data-crop-apply>Apply</button>
+        </div>
+      </div>`;
+      preview.hidden = false;
+      const ratiosEl = preview.querySelector('.crop-ratios');
+      const stage = preview.querySelector('.crop-stage');
+      const stageImg = preview.querySelector('.crop-stage-img');
+      const box = preview.querySelector('.crop-box');
+      const infoEl = preview.querySelector('.crop-info');
+      let layout = { scale: 1, ox: 0, oy: 0 };
+
+      const drawRatios = () => {
+        ratiosEl.innerHTML = presets().map(([key, label]) =>
+          `<button type="button" class="crop-ratio-btn${preset === key ? ' is-active' : ''}" data-ratio="${key}">${label}</button>`).join('');
+      };
+      const syncStageImage = () => { stageImg.src = workCanvas.toDataURL('image/jpeg', .9); };
+      const drawStage = () => {
+        const sw = stage.clientWidth || 380;
+        const sh = stage.clientHeight || 260;
+        const scale = Math.min(sw / workCanvas.width, sh / workCanvas.height);
+        const iw = workCanvas.width * scale;
+        const ih = workCanvas.height * scale;
+        const ox = (sw - iw) / 2;
+        const oy = (sh - ih) / 2;
+        layout = { scale, ox, oy };
+        stageImg.style.left = ox + 'px';
+        stageImg.style.top = oy + 'px';
+        stageImg.style.width = iw + 'px';
+        stageImg.style.height = ih + 'px';
+        box.style.left = (ox + crop.x * scale) + 'px';
+        box.style.top = (oy + crop.y * scale) + 'px';
+        box.style.width = Math.max(10, crop.w * scale) + 'px';
+        box.style.height = Math.max(10, crop.h * scale) + 'px';
+        const factor = Math.min(1, 1100 / Math.max(crop.w, crop.h));
+        const outW = Math.max(1, Math.round(crop.w * factor));
+        const outH = Math.max(1, Math.round(crop.h * factor));
+        infoEl.textContent = `${outW} × ${outH} px (${ratioLabel(outW, outH)})`;
+      };
+
+      drawRatios();
+      syncStageImage();
+      requestAnimationFrame(drawStage);
+
+      let drag = null;
+      stage.addEventListener('pointerdown', ev => {
+        const handle = ev.target.closest('.crop-handle')?.dataset.handle;
+        if (!handle && !ev.target.closest('.crop-box')) return;
+        ev.preventDefault();
+        drag = { mode: handle || 'move', sx: ev.clientX, sy: ev.clientY, start: { ...crop } };
+        stage.setPointerCapture?.(ev.pointerId);
+      });
+      stage.addEventListener('pointermove', ev => {
+        if (!drag) return;
+        const dx = (ev.clientX - drag.sx) / layout.scale;
+        const dy = (ev.clientY - drag.sy) / layout.scale;
+        const { start } = drag;
+        const maxX = workCanvas.width;
+        const maxY = workCanvas.height;
+        const minSize = Math.min(80, Math.min(maxX, maxY) * 0.25);
+        if (drag.mode === 'move') {
+          crop.x = Math.max(0, Math.min(maxX - start.w, start.x + dx));
+          crop.y = Math.max(0, Math.min(maxY - start.h, start.y + dy));
+          drawStage();
+          return;
+        }
+        const west = drag.mode.includes('w');
+        const north = drag.mode.includes('n');
+        const ax = west ? start.x + start.w : start.x;
+        const ay = north ? start.y + start.h : start.y;
+        const px = Math.max(0, Math.min(maxX, (west ? start.x : start.x + start.w) + dx));
+        const py = Math.max(0, Math.min(maxY, (north ? start.y : start.y + start.h) + dy));
+        const ratio = getRatio(preset);
+        if (!ratio) {
+          const nx1 = west ? Math.min(px, ax - minSize) : ax;
+          const nx2 = west ? ax : Math.max(px, ax + minSize);
+          const ny1 = north ? Math.min(py, ay - minSize) : ay;
+          const ny2 = north ? ay : Math.max(py, ay + minSize);
+          crop = { x: nx1, y: ny1, w: nx2 - nx1, h: ny2 - ny1 };
+        } else {
+          const maxW = west ? ax : maxX - ax;
+          const maxH = north ? ay : maxY - ay;
+          const capW = Math.min(maxW, maxH * ratio);
+          const minW = Math.min(capW, Math.max(minSize, minSize * ratio));
+          const rawW = Math.max(Math.abs(px - ax), Math.abs(py - ay) * ratio);
+          const w = Math.max(minW, Math.min(capW, rawW));
+          const h = w / ratio;
+          crop = { x: west ? ax - w : ax, y: north ? ay - h : ay, w, h };
+        }
+        drawStage();
+      });
+      const endDrag = () => { drag = null; };
+      stage.addEventListener('pointerup', endDrag);
+      stage.addEventListener('pointercancel', endDrag);
+
+      ratiosEl.addEventListener('click', ev => {
+        const btn = ev.target.closest('[data-ratio]');
+        if (!btn) return;
+        preset = btn.dataset.ratio;
+        crop = centeredCropForRatio(workCanvas.width, workCanvas.height, getRatio(preset));
+        drawRatios();
+        drawStage();
+      });
+      preview.querySelector('[data-crop-rotate]').addEventListener('click', () => {
+        workCanvas = rotateCanvas90(workCanvas);
+        crop = centeredCropForRatio(workCanvas.width, workCanvas.height, getRatio(preset));
+        syncStageImage();
+        drawRatios();
+        drawStage();
+      });
+      preview.querySelector('[data-crop-reset]').addEventListener('click', () => {
+        crop = centeredCropForRatio(workCanvas.width, workCanvas.height, getRatio(preset));
+        drawStage();
+      });
+      preview.querySelector('[data-crop-cancel]').addEventListener('click', showPreview);
+      preview.querySelector('[data-crop-apply]').addEventListener('click', () => {
+        sourceCanvas = workCanvas;
+        currentPreset = preset;
+        currentCrop = { ...crop };
+        const result = exportCroppedImage(sourceCanvas, currentCrop);
+        photo = result.data;
+        photoWidth = result.width;
+        photoHeight = result.height;
+        showPreview();
+      });
+    };
     form.addEventListener('input', update);
     form.querySelector('.photo-label').addEventListener('keydown', ev => {
       if (['Enter', ' '].includes(ev.key)) { ev.preventDefault(); upload.click(); }
@@ -239,21 +480,29 @@
       loading = true;
       update();
       try {
-        const data = await imageData(upload.files[0]);
+        const canvas = await loadSourceImage(upload.files[0]);
         if (version !== dialogVersion || current !== loadId) return;
-        photo = data;
-        preview.innerHTML = `<img src="${photo}" alt="Selected photo"><button class="icon-button" type="button" aria-label="Remove selected photo">${icon('x',16)}</button>`;
-        preview.hidden = false;
+        sourceCanvas = canvas;
+        currentPreset = 'original';
+        currentCrop = { x: 0, y: 0, w: canvas.width, h: canvas.height };
+        const result = exportCroppedImage(sourceCanvas, currentCrop);
+        photo = result.data;
+        photoWidth = result.width;
+        photoHeight = result.height;
+        showPreview();
       } catch {
         toast('This image could not be opened. Try a JPG, PNG, or WebP photo.');
       } finally {
+        upload.value = '';
         if (current === loadId) { loading = false; update(); }
       }
     });
     preview.addEventListener('click', ev => {
-      if (!ev.target.closest('button')) return;
+      if (ev.target.closest('[data-photo-edit]')) { openCropEditor(); return; }
+      if (!ev.target.closest('[data-photo-remove]')) return;
       loadId++;
-      photo = ''; upload.value = ''; loading = false;
+      photo = ''; photoWidth = 0; photoHeight = 0; sourceCanvas = null; currentCrop = null; editingPhoto = false;
+      upload.value = ''; loading = false;
       preview.hidden = true; preview.replaceChildren(); update();
     });
     const id = crypto.randomUUID?.() || Math.random().toString(36).slice(2);
