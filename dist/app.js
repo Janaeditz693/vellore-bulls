@@ -77,12 +77,14 @@
     if (hours < 24) return hours + (hours === 1 ? ' hour ago' : ' hours ago');
     return new Date(date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   }
+  const pendingLikes = new Set();
   function posts() {
     const memberPosts=[...publicPosts.values(), ...state.localPosts.filter(post=>!publicPosts.has(post.id))];
     memberPosts.sort((a,b)=>b.created-a.created);
     return memberPosts.map(post => {
       const change = state.changes[post.id] || {};
-      const liked = change.liked !== undefined ? Boolean(change.liked) : Boolean(post.likedByMe);
+      const hasRemoteLikes = post.remoteSynced === true && !pendingLikes.has(post.id);
+      const liked = hasRemoteLikes ? Boolean(post.likedByMe) : (change.liked !== undefined ? Boolean(change.liked) : Boolean(post.likedByMe));
       const remoteOtherLikes = Math.max(0, post.likes - Number(Boolean(post.likedByMe)));
       const seenCommentIds = new Set(post.comments.map(c => c.id).filter(Boolean));
       const localComments = (change.addedComments || []).filter(c => !c.id || !seenCommentIds.has(c.id));
@@ -109,11 +111,10 @@
         const remoteComments = commentsByPost.get(post.id);
         const target = publicPosts.get(post.id);
         if (!target) continue;
-        if (likeSet) {
-          target.likes = likeSet.size;
-          target.likedByMe = Boolean(me.uid && likeSet.has(me.uid));
-        }
-        if (remoteComments) target.comments = remoteComments;
+        target.remoteSynced = true;
+        target.likes = likeSet ? likeSet.size : 0;
+        target.likedByMe = Boolean(me.uid && likeSet?.has(me.uid));
+        target.comments = remoteComments || [];
       }
       notifyPosts();
     } catch {}
@@ -127,19 +128,41 @@
         if (!post) { toast('This post is unavailable.'); return; }
         publicPosts.set(id,post);
         await loadInteractionsForPosts([post]);
-        notifyPosts();
       } catch { toast('This post could not load. Please refresh to try again.'); }
     }
     followLink();
   }
-  async function loadPublicFeed() {
+  let liveSyncTimer = null;
+  async function refreshPublicFeed(quiet = false) {
     try {
       const loaded = await (await publicFeed).latest();
-      for(const post of loaded) publicPosts.set(post.id,post);
+      const loadedIds = new Set(loaded.map(p => p.id));
+      for (const id of publicPosts.keys()) {
+        if (!loadedIds.has(id) && !location.hash.endsWith('#' + id) && location.hash !== '#post-' + id) {
+          publicPosts.delete(id);
+        }
+      }
+      for (const post of loaded) {
+        const prev = publicPosts.get(post.id);
+        publicPosts.set(post.id, prev ? { ...post, likes: prev.likes, likedByMe: prev.likedByMe, comments: prev.comments, remoteSynced: prev.remoteSynced } : post);
+      }
       notifyPosts();
       await loadInteractionsForPosts(loaded);
-    } catch { toast('Community posts could not load. Refresh to try again.'); }
+    } catch {
+      if (!quiet) toast('Community posts could not load. Refresh to try again.');
+    }
+  }
+  async function loadPublicFeed() {
+    await refreshPublicFeed(false);
     await loadSharedLink();
+    if (!liveSyncTimer) {
+      liveSyncTimer = setInterval(() => {
+        if (!document.hidden && !document.querySelector('#dialog[open]') && !document.activeElement?.closest('.comment-form')) refreshPublicFeed(true);
+      }, 15000);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) refreshPublicFeed(true);
+      });
+    }
   }
   async function sendNotification(payload) {
     if (!me.uid || !payload?.recipientUid || payload.recipientUid === me.uid) return;
@@ -842,23 +865,38 @@
       }
       case 'comment': {
         if (!me.uid && !button.classList.contains('comment-count')) {window.velloreAccount.prompt('Sign in or create an account to comment.');return}
-        if (openComments.has(p.id)) openComments.delete(p.id);
-        else openComments.add(p.id);
+        const opening = !openComments.has(p.id);
+        if (opening) openComments.add(p.id);
+        else openComments.delete(p.id);
         renderPosts();
         const nextCard = document.getElementById('post-' + p.id);
         (nextCard?.querySelector('.comment-form input') || nextCard?.querySelector('.post-action[data-act="comment"]'))?.focus();
+        if (opening && publicPosts.has(p.id)) loadInteractionsForPosts([publicPosts.get(p.id)]);
         break;
       }
       case 'like': {
         const nextLiked = !p.liked;
+        pendingLikes.add(p.id);
         if (changePost(p.id, { liked: nextLiked })) {
           document.getElementById('post-' + p.id)?.querySelector('[data-act="like"]')?.focus({ preventScroll: true });
           if (publicPosts.has(p.id)) {
-            publicFeed.then(mod => mod.toggleLike(p.id, nextLiked)).catch(() => {});
-            if (nextLiked && p.uid && p.uid !== me.uid) {
-              sendNotification({ id: `like_${p.id}_${me.uid}`, recipientUid: p.uid, type: 'like', targetId: p.id, preview: p.text });
-            }
+            const target = publicPosts.get(p.id);
+            target.likes = Math.max(0, target.likes + (nextLiked ? 1 : -1));
+            target.likedByMe = nextLiked;
+            publicFeed.then(mod => mod.toggleLike(p.id, nextLiked)).then(() => {
+              pendingLikes.delete(p.id);
+              if (nextLiked && p.uid && p.uid !== me.uid) {
+                sendNotification({ id: `like_${p.id}_${me.uid}`, recipientUid: p.uid, type: 'like', targetId: p.id, preview: p.text });
+              }
+            }).catch(() => {
+              pendingLikes.delete(p.id);
+              toast('Could not save your like. Please try again.');
+            });
+          } else {
+            pendingLikes.delete(p.id);
           }
+        } else {
+          pendingLikes.delete(p.id);
         }
         break;
       }
@@ -883,9 +921,15 @@
     if (changePost(id, { addedComments })) {
       document.getElementById('post-' + id)?.querySelector('.comment-form input')?.focus();
       if (p && publicPosts.has(id)) {
-        (await publicFeed).addComment(id, commentId, me.name, text).catch(() => {});
-        if (p.uid && p.uid !== me.uid) {
-          sendNotification({ id: `cmt_${commentId}`, recipientUid: p.uid, type: 'comment', targetId: id, preview: text });
+        try {
+          await (await publicFeed).addComment(id, commentId, me.name, text);
+          const target = publicPosts.get(id);
+          if (target) target.comments = [...target.comments, { id: commentId, uid: me.uid, name: me.name, text, created: Date.now() }];
+          if (p.uid && p.uid !== me.uid) {
+            sendNotification({ id: `cmt_${commentId}`, recipientUid: p.uid, type: 'comment', targetId: id, preview: text });
+          }
+        } catch {
+          toast('Could not publish your comment. Please try again.');
         }
       }
     }
@@ -910,7 +954,7 @@
   function communities() {
     return posts().map(parseCommunityPost).filter(Boolean);
   }
-  window.Square = { compose, story, createStory: () => compose('story'), stories, events, communities, renderPosts, posts, closeDialog, toast, loadPublicFeed, notify: sendNotification, loadNotifications, clearNotifications };
+  window.Square = { compose, story, createStory: () => compose('story'), stories, events, communities, renderPosts, posts, closeDialog, toast, loadPublicFeed, refreshFeed: refreshPublicFeed, notify: sendNotification, loadNotifications, clearNotifications };
   function init() {
     renderPosts();
     if (location.hash.startsWith('#post-')) requestAnimationFrame(followLink);
