@@ -17,10 +17,14 @@
   background: var(--canvas);
 }
 
-[data-theme="dark"] :is(.topbar, .sidebar, .card, .post-card, .pv-sheet, .post-gallery, .popup, .post-menu, .story-ring) {
+[data-theme="dark"] :is(.topbar, .sidebar, .card, .post-card, .pv-sheet, .post-gallery, .popup, .post-menu, .story-ring, .search-live) {
   background-color: var(--surface);
   border-color: var(--line);
 }
+[data-theme="dark"] :is(.search-live-item:hover, .search-live-all:hover) { background: var(--hover); }
+[data-theme="dark"] .search-live-icon { background: #493823; color: var(--accent); }
+[data-theme="dark"] .search-post strong { color: var(--ink); }
+[data-theme="dark"] .search-post span { color: var(--muted); }
 [data-theme="dark"] .post-event-card { background: var(--control); border-color: var(--line); }
 [data-theme="dark"] .post-community-card { background: var(--control); border-color: var(--line); }
 [data-theme="dark"] .community-badge { background: var(--yellow); color: var(--navy); }

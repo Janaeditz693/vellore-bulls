@@ -150,8 +150,78 @@ function showRoute() {
     if(community) window.Square?.renderPosts({communityId:community.id,sort:sortMode});
   }
   toggleNav(false);
+  closeLiveSearch();
   if(slug.startsWith('post-'))requestAnimationFrame(()=>document.getElementById(slug)?.scrollIntoView({block:'center'}));
   else window.scrollTo(0,0);
+}
+function getKnownUsers() {
+  const map=new Map();
+  const add=person=>{
+    if(!person?.name)return;
+    const key=profileKey(person);
+    if(!map.has(key))map.set(key,{uid:person.uid||'',name:person.name,handle:person.handle||'',avatar:person.avatar||asset('bulls-logo-48.png')});
+  };
+  if(me.uid)add(me);
+  people.forEach(add);
+  if(typeof followingList==='function')followingList().forEach(add);
+  for(const post of (window.Square?.posts?.()||[])){
+    add(post);
+    for(const c of (post.comments||[])){
+      if(c.uid&&c.name)add({uid:c.uid,name:c.name,handle:'@'+(c.name.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu,'')||'member'),avatar:asset('bulls-logo-48.png')});
+    }
+  }
+  return [...map.values()];
+}
+function searchSite(raw) {
+  const q=String(raw||'').trim().toLowerCase();
+  if(!q)return {users:[],communities:[],events:[],posts:[]};
+  const users=getKnownUsers().filter(p=>{
+    const info=typeof profileInfo==='function'?profileInfo(p):{};
+    return [p.name,p.handle,info.role,info.location,info.bio].some(v=>String(v||'').toLowerCase().includes(q));
+  });
+  const communities=getCommunities().filter(c=>[c.name,c.type,c.desc,c.author].some(v=>String(v||'').toLowerCase().includes(q)));
+  const events=(window.Square?.events?.()||[]).filter(ev=>[ev.title,ev.location,ev.details,ev.date,ev.author].some(v=>String(v||'').toLowerCase().includes(q)));
+  const posts=(window.Square?.posts?.()||[]).filter(p=>{
+    const commentMatch=(p.comments||[]).some(c=>[c.name,c.text].some(v=>String(v||'').toLowerCase().includes(q)));
+    return commentMatch||[p.text,p.name,p.handle].some(v=>String(v||'').toLowerCase().includes(q));
+  });
+  return {users,communities,events,posts};
+}
+function closeLiveSearch() {
+  const box=$el('#search-live');
+  if(box)box.hidden=true;
+}
+function renderLiveSearch(raw) {
+  const box=$el('#search-live');
+  if(!box)return;
+  const term=String(raw||'').trim();
+  if(!term){box.hidden=true;box.innerHTML='';return}
+  const {users,communities,events,posts}=searchSite(term);
+  const parts=[];
+  if(users.length){
+    parts.push('<div class="search-live-group"><h3>People</h3>'+users.slice(0,4).map(p=>
+      '<a class="search-live-item" href="'+profileLink(p)+'"><img class="avatar" src="'+escapeUI(p.avatar)+'" alt=""><span class="name-pair"><strong>'+escapeUI(p.name)+'</strong><small>'+escapeUI(p.handle)+'</small></span></a>'
+    ).join('')+'</div>');
+  }
+  if(communities.length){
+    parts.push('<div class="search-live-group"><h3>Communities</h3>'+communities.slice(0,4).map(c=>
+      '<a class="search-live-item" href="#community-'+encodeURIComponent(c.id)+'">'+thumb(c)+'<span class="name-pair"><strong>'+escapeUI(c.name)+'</strong><small>'+escapeUI(c.type)+'</small></span></a>'
+    ).join('')+'</div>');
+  }
+  if(events.length){
+    parts.push('<div class="search-live-group"><h3>Events</h3>'+events.slice(0,3).map(ev=>
+      '<button type="button" class="search-live-item" data-event-id="'+escapeUI(ev.id)+'"><span class="search-live-icon">'+uiIcon('events')+'</span><span class="name-pair"><strong>'+escapeUI(ev.title)+'</strong><small>'+escapeUI([ev.date,ev.location].filter(Boolean).join(' · ')||'Event')+'</small></span></button>'
+    ).join('')+'</div>');
+  }
+  if(posts.length){
+    parts.push('<div class="search-live-group"><h3>Posts</h3>'+posts.slice(0,4).map(p=>{
+      const snippet=String(p.text||'Photo post').replace(/\s+/g,' ').trim().slice(0,90);
+      return '<a class="search-live-item" href="#post-'+encodeURIComponent(p.id)+'"><img class="avatar" src="'+escapeUI(p.avatar)+'" alt=""><span class="name-pair"><strong>'+escapeUI(p.name)+'</strong><small>'+escapeUI(snippet)+'</small></span></a>';
+    }).join('')+'</div>');
+  }
+  const footer='<a class="search-live-all" href="#search/'+encodeURIComponent(term)+'">'+uiIcon('search')+'<span>'+(parts.length?'See all results for “'+escapeUI(term)+'”':'No matches for “'+escapeUI(term)+'”')+'</span></a>';
+  box.innerHTML=parts.join('')+footer;
+  box.hidden=false;
 }
 function toggleNav(open) {
   const on=open??!document.body.classList.contains('nav-open');
@@ -226,11 +296,13 @@ function renderAlternate(community) {
       : '<div class="card directory events-empty"><div class="events-head"><h2>Events</h2><button class="primary-button" type="button" data-compose="event">'+uiIcon('plus')+' Create event</button></div><p class="muted">No upcoming events yet.</p></div>';
   }
   if(currentView==='search') {
-    const q=searchTerm.toLowerCase();
-    const ps=(me.uid?[me,...people]:people).filter(p=>(p.name+p.handle).toLowerCase().includes(q));
-    const cs=getCommunities().filter(c=>(c.name+' '+c.type+' '+c.desc).toLowerCase().includes(q));
-    const matches=(window.Square?.posts?.()||[]).filter(p=>String(p.text||'').toLowerCase().includes(q));
-    v.innerHTML='<div class="card directory"><h2>Results for “'+escapeUI(searchTerm)+'”</h2>'+ps.map(p=>personButton(p)).join('')+cs.map(communityButton).join('')+matches.map(p=>'<a class="search-post" href="#post-'+encodeURIComponent(p.id)+'">'+escapeUI(p.text)+'</a>').join('')+(ps.length+cs.length+matches.length===0?'<p class="muted">No matches. Try a name, community, or phrase from a post.</p>':'')+'</div>';
+    const {users,communities,events,posts}=searchSite(searchTerm);
+    const sections=[];
+    if(users.length) sections.push('<section class="search-section"><h3>People</h3>'+users.map(p=>personButton(p)).join('')+'</section>');
+    if(communities.length) sections.push('<section class="search-section"><h3>Communities</h3>'+communities.map(communityButton).join('')+'</section>');
+    if(events.length) sections.push('<section class="search-section"><h3>Events</h3>'+events.map(ev=>'<button type="button" class="directory-person" data-event-id="'+escapeUI(ev.id)+'">'+uiIcon('events')+'<span class="name-pair"><strong>'+escapeUI(ev.title)+'</strong><small>'+escapeUI([ev.date,ev.location].filter(Boolean).join(' · ')||'Hosted by '+ev.author)+'</small></span>'+uiIcon('chevron-right')+'</button>').join('')+'</section>');
+    if(posts.length) sections.push('<section class="search-section"><h3>Posts</h3>'+posts.map(p=>'<a class="search-post" href="#post-'+encodeURIComponent(p.id)+'"><strong>'+escapeUI(p.name)+'</strong><span>'+escapeUI(p.text||'Photo post')+'</span></a>').join('')+'</section>');
+    v.innerHTML='<div class="card directory"><h2>Results for “'+escapeUI(searchTerm)+'”</h2>'+(sections.length?sections.join(''):'<p class="muted">No matches. Try a user name, @handle, community, event, or keyword from a post.</p>')+'</div>';
   }
 }
 function contactDialog(name) {
@@ -276,6 +348,7 @@ function act(kind) {
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('button,a');
+  if(!e.target.closest('#search-form'))closeLiveSearch();
   if(!e.target.closest('#sort-wrap')){$el('#sort-menu').hidden=true;$el('#sort-toggle').setAttribute('aria-expanded','false')}
   if(!b){if(e.target===$el('#dialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)openDialogClose()}return}
   if(b.matches('[data-shell-close]'))openDialogClose();
@@ -324,10 +397,25 @@ document.addEventListener('click',e=>{
   }
   if(b.id==='sort-toggle'){$el('#sort-menu').hidden=!$el('#sort-menu').hidden;b.setAttribute('aria-expanded',String(!$el('#sort-menu').hidden))}
   if(b.dataset.sort){sortMode=b.dataset.sort;storeWrite('sort',sortMode);$el('#sort-menu').hidden=true;$el('#sort-toggle').setAttribute('aria-expanded','false');showRoute()}
-  if(b.matches('.sidebar a,.brand'))toggleNav(false);
+  if(b.matches('.sidebar a,.brand,.search-live a,.search-live button')) {
+    toggleNav(false);
+    closeLiveSearch();
+  }
+});
+document.addEventListener('input',e=>{
+  if(e.target.id!=='global-search')return;
+  const val=e.target.value;
+  renderLiveSearch(val);
+  if(currentView==='search') {
+    searchTerm=val.trim();
+    renderAlternate();
+  }
+});
+document.addEventListener('focusin',e=>{
+  if(e.target.id==='global-search'&&e.target.value.trim())renderLiveSearch(e.target.value);
 });
 document.addEventListener('submit',e=>{
-  if(e.target.id==='search-form'){e.preventDefault();const q=$el('#global-search').value.trim();if(q){location.hash='search/'+encodeURIComponent(q);$el('#global-search').blur()}else location.hash='feed'}
+  if(e.target.id==='search-form'){e.preventDefault();closeLiveSearch();const q=$el('#global-search').value.trim();if(q){location.hash='search/'+encodeURIComponent(q);$el('#global-search').blur()}else location.hash='feed'}
   if(e.target.id==='chat-form'){e.preventDefault();const name=e.target.dataset.name,text=e.target.querySelector('input').value.trim();if(!text)return;const all=storeRead('messages',{});all[name]=[...(all[name]||[]),text];if(storeWrite('messages',all))contactDialog(name)}
 });
 document.addEventListener('change',e=>{
@@ -339,7 +427,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target.closest('input,textarea,select,[contenteditable=true]')&&!$el('#dialog').open){e.preventDefault();$el('#global-search').focus()}
-  if(e.key==='Escape'){toggleNav(false);$el('#sort-menu').hidden=true;$el('#sort-toggle').setAttribute('aria-expanded','false')}
+  if(e.key==='Escape'){toggleNav(false);closeLiveSearch();$el('#sort-menu').hidden=true;$el('#sort-toggle').setAttribute('aria-expanded','false')}
 });
 window.addEventListener('hashchange',showRoute);
 window.addEventListener('square:stories',renderStories);
@@ -347,6 +435,7 @@ document.addEventListener('square:stories',renderStories);
 document.addEventListener('square:posts',()=>{
   renderCommunityNav();
   renderUpcomingEvent();
+  if($el('#global-search')?.value.trim()&&!$el('#search-live')?.hidden)renderLiveSearch($el('#global-search').value);
   if(location.hash.startsWith('#community-')||['communities','events','search'].includes(currentView))showRoute();
 });
 function initializeVillage(){

@@ -32,12 +32,28 @@ svg { display: block; flex: none; }
 .brand { width: fit-content; display: inline-flex; align-items: center; gap: 10px; font-size: 27px; font-weight: 700; letter-spacing: -1.45px; color: #202332; }
 .brand img { height: 52px; width: 52px; display: block; border-radius: 8px; }
 .header-in { flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 clamp(22px, 2.4vw, 40px); }
-.search-box { width: min(385px, 43vw); height: 39px; border-radius: 9px; background: #f5f6f8; border: 1px solid #e9ebf0; display: flex; align-items: center; gap: 10px; padding: 0 12px; color: #858c99; }
+.search-box { position: relative; width: min(385px, 43vw); height: 39px; border-radius: 9px; background: #f5f6f8; border: 1px solid #e9ebf0; display: flex; align-items: center; gap: 10px; padding: 0 12px; color: #858c99; }
 .search-box:focus-within { border-color: #99b6f5; }
 .search-box [data-icon] svg { width: 17px; height: 17px; }
 .search-box input { width: 100%; min-width: 0; border: 0; background: transparent; font-size: 13px; outline: none; }
 input::placeholder, textarea::placeholder { color: #858c99; opacity: 1; }
 .search-box kbd { display: grid; place-items: center; height: 20px; min-width: 18px; font: 12px/1 Inter,"Segoe UI",sans-serif; border: 1px solid #dedfe6; border-radius: 4px; background: #fff; color: #858a97; }
+.search-live { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 30; max-height: min(68vh, 430px); overflow-y: auto; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); box-shadow: 0 14px 36px rgba(20, 33, 61, .16); }
+.search-live-group + .search-live-group { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.search-live-group h3 { margin: 4px 10px 6px; font-size: 10.5px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
+.search-live-item, .search-live-all { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 8px; text-align: left; font-size: 13px; color: var(--ink); }
+.search-live-item:hover, .search-live-all:hover { background: #f4f6fa; }
+.search-live-item .avatar, .search-live-item .community-thumb, .search-live-icon { width: 32px; height: 32px; flex: none; border-radius: 50%; }
+.search-live-item .community-thumb { border-radius: 8px; }
+.search-live-icon { display: grid; place-items: center; border-radius: 8px; background: #fff4ce; color: #8c3929; }
+.search-live-icon svg, .search-live-all svg { width: 16px; height: 16px; flex: none; }
+.search-live-item .name-pair strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-live-item .name-pair small { font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.search-live-all { margin-top: 4px; border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; color: var(--accent); font-weight: 600; }
+.search-section + .search-section { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.search-section h3 { margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); }
+.search-post strong { display: block; font-size: 13px; color: var(--ink); margin-bottom: 2px; }
+.search-post span { display: block; color: var(--muted); }
 .header-tools { display: flex; align-items: center; gap: 12px; }
 .icon-button { width: 36px; height: 36px; display: inline-grid; place-items: center; flex: none; border-radius: 50%; color: #596273; }
 .icon-button:hover, .account-button:hover { background: #f0f3f8; }
