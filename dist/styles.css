@@ -116,7 +116,7 @@ input::placeholder, textarea::placeholder { color: #858c99; opacity: 1; }
 .post-more { width: 30px; height: 30px; color: #818894; }
 .post-more svg { width: 19px; }
 .post-text { font-size: 14px; line-height: 1.65; margin: 14px 0; color: #3a4151; overflow-wrap: anywhere; }
-.post-gallery { display: grid; gap: 5px; overflow: hidden; border-radius: 10px; background: #fff; aspect-ratio: 1.94; }
+.post-gallery { display: grid; gap: 5px; overflow: hidden; border-radius: 10px; background: #fff; aspect-ratio: 4 / 5; }
 .post-gallery.gallery-3 { grid-template-columns: 1.14fr 1fr; grid-template-rows: 1fr 1fr; }
 .post-gallery.gallery-3 .post-photo:first-child { grid-row: 1 / 3; }
 .post-photo { width: 100%; height: 100%; display: block; overflow: hidden; min-height: 0; min-width: 0; background: #eceae6; }
@@ -230,7 +230,7 @@ input::placeholder, textarea::placeholder { color: #858c99; opacity: 1; }
   #mobile-story-list small { color: #596172; font-size: 10px; font-weight: 500; }
   #mobile-story-list .story-ring, #mobile-story-list .add-story { width: 39px; height: 39px; }
   .post-text { font-size: 13.5px; line-height: 1.55; margin: 12px 0; }
-  .post-gallery { aspect-ratio: 1.6; gap: 3px; }
+  .post-gallery { gap: 3px; }
   .post-stats { padding: 11px 0 10px; }
   #post-list { gap: 13px; }
 }
