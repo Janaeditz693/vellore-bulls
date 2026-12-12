@@ -178,7 +178,7 @@ function act(kind) {
       $el('#theme-setting').value=themePreference;
       $el('#sort-setting').value=sortMode;
       $el('#account-sign-out').onclick=async event=>{
-        if(!me.uid){window.velloreAccount.prompt();return}
+        if(!me.uid){openDialogClose();window.velloreAccount.prompt();return}
         const button=event.currentTarget;
         button.disabled=true;
         try{await window.velloreAccount.signOut()}catch{button.disabled=false;window.Square.toast('Sign-out failed. Please try again.')}
@@ -196,7 +196,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.story){openDialogClose();window.Square.story(b.dataset.story)}
   if(b.dataset.contact)contactDialog(b.dataset.contact);
   if(b.dataset.person)openProfile(b.dataset.person);
-  if(!me.uid && b.hasAttribute('data-rsvp')){window.velloreAccount.prompt('Sign in to attend this event.');return}
+  if(!me.uid && b.hasAttribute('data-rsvp')){openDialogClose();window.velloreAccount.prompt('Sign in to attend this event.');return}
   if(b.hasAttribute('data-rsvp')){const attending=!storeRead('seed-swap-rsvp',false);if(storeWrite('seed-swap-rsvp',attending)){document.querySelectorAll('[data-rsvp]').forEach(btn=>btn.textContent=attending?'✓ Going':'Attend event');window.Square.toast(attending?'You’re going to the seed exchange.':'Attendance updated.')}}
   if(b.id==='sort-toggle'){$el('#sort-menu').hidden=!$el('#sort-menu').hidden;b.setAttribute('aria-expanded',String(!$el('#sort-menu').hidden))}
   if(b.dataset.sort){sortMode=b.dataset.sort;storeWrite('sort',sortMode);$el('#sort-menu').hidden=true;$el('#sort-toggle').setAttribute('aria-expanded','false');showRoute()}

@@ -1,10 +1,16 @@
-#account-entry { margin: auto; padding: 0; border: 0; max-width: min(860px, 94vw); max-height: 94svh; border-radius: 20px; background: var(--surface,white); }
+#account-entry { margin: auto; padding: 0; border: 0; max-width: min(860px, 94vw); max-height: 94svh; overflow: auto; border-radius: 20px; background: var(--surface,white); }
 #account-entry::backdrop { background: #000f0890; }
 .welcome-content { position: relative; }
 #account-close { position: absolute; top: 8px; right: 12px; background: transparent; color: inherit; font-size: 26px; }
 #email-form { display: grid; gap: 12px; margin: 16px 0 8px; }
 #email-form label { display: grid; gap: 4px; font-size: 14px; }
 #email-form input, #guest-link { min-width: 0; width: 100%; border: 1px solid var(--line,#bbb); border-radius: 7px; padding: 9px; background: var(--surface,white); color: inherit; font: inherit; }
+.password-wrap { position: relative; display: flex; align-items: center; }
+.password-wrap input { padding-right: 58px !important; }
+#password-toggle { position: absolute; right: 8px; padding: 4px 6px; font-size: 12px; font-weight: 600; color: var(--muted, #5d6471); border-radius: 5px; }
+#password-toggle:hover { color: var(--ink, #14213d); background: var(--control, #f2f4f7); }
+.account-links { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.account-links .text-btn { padding-left: 0; }
 .welcome-content h2 { margin: 18px 0 6px; font-size: 28px; }
 .guest-account-button { border: 0; border-radius: 20px; background: #27187e; color: #fff; font-weight: 600; white-space: nowrap; padding: 8px 12px; }
 @media(max-height:720px) { #account-entry .welcome-art { min-height: 70px; } }

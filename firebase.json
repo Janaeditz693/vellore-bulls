@@ -10,7 +10,8 @@
       "googleSignIn": {
         "authorizedRedirectUris": [
           "https://vellore-bulls-nycsem.firebaseapp.com/__/auth/handler",
-          "https://vellore-bulls.woollycamellia128.chatgpt.site"
+          "https://vellore-bulls.woollycamellia128.chatgpt.site",
+          "https://vellore-bulls.vercel.app"
         ],
         "oAuthBrandDisplayName": "Vellore Bulls",
         "supportEmail": "vjana0640@gmail.com"
