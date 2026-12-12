@@ -27,16 +27,8 @@ const uiIcon = (name) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2
 const asset = name => 'assets/'+name;
 const {uid,name,avatar,handle} = window.velloreAccount;
 const me = {uid,name,avatar,handle};
-const people = [
-  ['Maya Chen','maya','@mayachen'],['Noah Williams','noah','@noahw'],['Ella Brooks','ella','@ellabrooks'],
-  ['Jules Rivera','jules','@julesrivera'],['Sam Taylor','sam','@samtaylor'],
-  ['Meena Ravi','meena','@meenaravi'],['Kavin Selvam','kavin','@kavinselvam']
-].map(([name,file,handle])=>({name,avatar:asset('avatar-'+file+(['meena','kavin'].includes(file)?'.svg':'.jpg')),handle}));
-const communityList = [
-  {id:'studio',name:'Vellore Growers',members:'2.4k',type:'Farming',desc:'விவசாயம் · Swap saved seeds and share notes on kitchen gardens, water and the growing season.'},
-  {id:'photo',name:'Sandhai Circle',members:'1.6k',type:'Village markets',desc:'வாரச் சந்தை · Share weekly market finds, seasonal produce and recipes from home.'},
-  {id:'trail',name:'Village Sports Club',members:'980',type:'Sports',desc:'விளையாட்டு · Find neighbours for a game of kabaddi, volleyball or cricket.'}
-];
+const people = [];
+const communityList = [];
 window.SquareConfig = {me,people,communities:communityList};
 const tamilNav = {feed:'ஊர் செய்திகள்', friends:'நண்பர்கள்', communities:'குழுக்கள்', events:'நிகழ்வுகள்', saved:'சேமித்தவை'};
 const shortcuts = [['feed','News Feed','feed'],['friends','Friends','users'],['communities','Communities','groups'],['events','Events','events'],['saved','Saved','saved']];
@@ -67,8 +59,14 @@ function buildShell() {
     $el('.side-profile .status-dot').hidden=true;
   }
   $el('#main-nav').innerHTML=shortcuts.map(([id,name,icon])=>'<a class="nav-item" href="#'+id+'" data-view="'+id+'">'+uiIcon(icon)+'<span>'+name+'<small lang="ta">'+tamilNav[id]+'</small></span></a>').join('');
-  $el('#community-nav').innerHTML=communityList.map(c=>'<a class="community-item" href="#community-'+c.id+'" data-view="community-'+c.id+'">'+thumb(c.id)+'<span>'+c.name+'</span></a>').join('');
-  $el('#contacts-list').innerHTML=[people[5],people[6],people[2]].map(p=>'<button class="person-row contact-row" data-contact="'+p.name+'"><span class="avatar-wrap"><img class="avatar" src="'+p.avatar+'" alt=""><i class="status-dot"></i></span><strong>'+p.name+'</strong>'+uiIcon('message')+'</button>').join('');
+  const communityNav=$el('#community-nav');
+  communityNav.innerHTML=communityList.map(c=>'<a class="community-item" href="#community-'+c.id+'" data-view="community-'+c.id+'">'+thumb(c.id)+'<span>'+c.name+'</span></a>').join('');
+  $el('.community-divider').hidden=communityList.length===0;
+  communityNav.closest('nav').hidden=communityList.length===0;
+  $el('.online-count').hidden=people.length===0;
+  $el('#contacts-list').innerHTML=people.length
+    ? people.slice(0,3).map(p=>'<button class="person-row contact-row" data-contact="'+escapeUI(p.name)+'"><span class="avatar-wrap"><img class="avatar" src="'+escapeUI(p.avatar)+'" alt=""><i class="status-dot"></i></span><strong>'+escapeUI(p.name)+'</strong>'+uiIcon('message')+'</button>').join('')
+    : '<p class="muted">No contacts online yet.</p>';
 }
 function renderStories() {
   const stories=window.Square?.stories?.()||[];
@@ -127,18 +125,15 @@ function personButton(p,contact=false) {
 function communityButton(c) {
   return '<a class="directory-person" href="#community-'+c.id+'">'+thumb(c.id)+'<span class="name-pair"><strong>'+c.name+'</strong><small>'+c.members+' members · '+c.type+'</small></span>'+uiIcon('chevron-right')+'</a>';
 }
-function eventInfo() {
-  return '<img src="assets/seed-exchange.svg" class="large-event-art" alt="Seed exchange poster"><div class="event-details"><p class="event-date">Sunday, December 6</p><h3>Village Seed Exchange</h3><p>A sample gathering for neighbours to exchange saved seeds, compare planting notes, and share what grows well in their gardens.</p><div>'+uiIcon('clock')+'9:00 AM – 11:00 AM IST</div><div>'+uiIcon('pin')+'Vellore, Tamil Nadu</div><button class="primary-button" data-rsvp>'+ (storeRead('seed-swap-rsvp',false)?'✓ Going':'Attend event')+'</button></div>';
-}
 function renderAlternate(community) {
   const v=$el('#alternate-view');
-  if(currentView==='friends') v.innerHTML='<div class="card directory"><h2>Your friends</h2>'+people.map(p=>personButton(p)).join('')+'</div>';
-  if(currentView==='communities') v.innerHTML='<div class="card directory"><h2>Your communities</h2>'+communityList.map(communityButton).join('')+'</div>';
-  if(community)v.innerHTML='<div class="card community-page">'+thumb(community.id)+'<p class="muted">'+community.members+' members · '+community.type+'</p><p>'+community.desc+'</p><h2>Members you know</h2>'+people.filter(p=>profileDetails[p.handle.slice(1)].interests.includes(community.id)).map(p=>personButton(p)).join('')+(community.id==='studio'?'<h2>Events</h2><button class="directory-person" data-action="event">'+uiIcon('events')+'<strong>Village Seed Exchange</strong>'+uiIcon('chevron-right')+'</button>':'')+'</div>';
-  if(currentView==='events')v.innerHTML='<article class="card event-full">'+eventInfo()+'</article>';
+  if(currentView==='friends') v.innerHTML='<div class="card directory"><h2>Your friends</h2>'+(people.length?people.map(p=>personButton(p)).join(''):'<p class="muted">No friends yet.</p>')+'</div>';
+  if(currentView==='communities') v.innerHTML='<div class="card directory"><h2>Your communities</h2>'+(communityList.length?communityList.map(communityButton).join(''):'<p class="muted">No communities yet.</p>')+'</div>';
+  if(community)v.innerHTML='<div class="card community-page">'+thumb(community.id)+'<p class="muted">'+community.members+' members · '+community.type+'</p><p>'+community.desc+'</p></div>';
+  if(currentView==='events')v.innerHTML='<div class="card directory"><h2>Events</h2><p class="muted">No upcoming events yet.</p></div>';
   if(currentView==='search') {
     const q=searchTerm.toLowerCase();
-    const ps=[me,...people].filter(p=>(p.name+p.handle).toLowerCase().includes(q));
+    const ps=(me.uid?[me,...people]:people).filter(p=>(p.name+p.handle).toLowerCase().includes(q));
     const cs=communityList.filter(c=>(c.name+' '+c.type+' '+c.desc).toLowerCase().includes(q));
     const matches=(window.Square?.posts?.()||[]).filter(p=>String(p.text||'').toLowerCase().includes(q));
     v.innerHTML='<div class="card directory"><h2>Results for “'+escapeUI(searchTerm)+'”</h2>'+ps.map(p=>personButton(p)).join('')+cs.map(communityButton).join('')+matches.map(p=>'<a class="search-post" href="#post-'+encodeURIComponent(p.id)+'">'+escapeUI(p.text)+'</a>').join('')+(ps.length+cs.length+matches.length===0?'<p class="muted">No matches. Try a name, community, or phrase from a post.</p>':'')+'</div>';
@@ -164,9 +159,8 @@ function act(kind) {
     case 'profile':openProfile();break;
     case 'create-story':window.Square.createStory();break;
     case 'all-stories':shellDialog('Stories','<button class="directory-person" data-action="create-story"><span class="add-story">'+uiIcon('plus')+'</span><strong>Create a story</strong></button>'+window.Square.stories().map(s=>'<button class="directory-person" data-story="'+escapeUI(s.id)+'"><span class="story-ring"><img class="avatar" src="'+escapeUI(s.avatar)+'" alt=""></span><span class="name-pair"><strong>'+escapeUI(s.name)+'</strong><small>'+escapeUI(s.time)+'</small></span>'+uiIcon('chevron-right')+'</button>').join(''));break;
-    case 'event':shellDialog('Event details',eventInfo());break;
-    case 'messages':shellDialog('Messages',people.map(p=>personButton(p,true)).join(''));break;
-    case 'notifications':storeWrite('notifications-read',true);$el('#notification-button').classList.remove('unread');shellDialog('Notifications','<button class="directory-person" data-action="event">'+thumb('studio')+'<span class="name-pair"><strong>Vellore Growers added an event.</strong><small>Village Seed Exchange</small></span></button>');break;
+    case 'messages':shellDialog('Messages',people.length?people.map(p=>personButton(p,true)).join(''):'<p class="muted">No conversations yet.</p>');break;
+    case 'notifications':storeWrite('notifications-read',true);$el('#notification-button').classList.remove('unread');shellDialog('Notifications','<p class="muted">No notifications yet.</p>');break;
     case 'settings':
       shellDialog('Settings',`<div class="account-settings"><strong>${escapeUI(me.name)}</strong><button type="button" class="pv-btn" id="account-sign-out">${me.uid?'Sign out':'Sign in'}</button></div>
         <label class="setting-row">Theme<select id="theme-setting">
@@ -196,8 +190,6 @@ document.addEventListener('click',e=>{
   if(b.dataset.story){openDialogClose();window.Square.story(b.dataset.story)}
   if(b.dataset.contact)contactDialog(b.dataset.contact);
   if(b.dataset.person)openProfile(b.dataset.person);
-  if(!me.uid && b.hasAttribute('data-rsvp')){openDialogClose();window.velloreAccount.prompt('Sign in to attend this event.');return}
-  if(b.hasAttribute('data-rsvp')){const attending=!storeRead('seed-swap-rsvp',false);if(storeWrite('seed-swap-rsvp',attending)){document.querySelectorAll('[data-rsvp]').forEach(btn=>btn.textContent=attending?'✓ Going':'Attend event');window.Square.toast(attending?'You’re going to the seed exchange.':'Attendance updated.')}}
   if(b.id==='sort-toggle'){$el('#sort-menu').hidden=!$el('#sort-menu').hidden;b.setAttribute('aria-expanded',String(!$el('#sort-menu').hidden))}
   if(b.dataset.sort){sortMode=b.dataset.sort;storeWrite('sort',sortMode);$el('#sort-menu').hidden=true;$el('#sort-toggle').setAttribute('aria-expanded','false');showRoute()}
   if(b.matches('.sidebar a,.brand'))toggleNav(false);

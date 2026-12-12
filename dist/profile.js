@@ -1,13 +1,4 @@
-const profileDetails = {
-  meenaravi: {role:'Home gardener',location:'Vellore, Tamil Nadu',bio:'என் வீட்டுத் தோட்டம் · Sharing what grows in my backyard and what I bring home from the weekly sandhai.',interests:['studio','photo']},
-  kavinselvam: {role:'Village sports organiser',location:'Vellore, Tamil Nadu',bio:'Evening games, cricket scores and stories from our village ground.',interests:['trail']},
-  alexmorgan: {role:'Designer',location:'Vellore, India',bio:'I collect small details from everyday life, from the lettering on shop signs to the light on a weekend walk.',interests:['studio','photo','trail']},
-  mayachen: {role:'Studio designer',location:'Vellore, Tamil Nadu',bio:'Sharing the spaces, materials, and people behind my studio work.',interests:['studio','photo']},
-  noahw: {role:'Outdoor enthusiast',location:'',bio:'Always looking for another trail to explore.',interests:['trail']},
-  ellabrooks: {role:'Photographer',location:'',bio:'A collection of everyday scenes and quiet corners.',interests:['photo']},
-  julesrivera: {role:'Photographer',location:'',bio:'Camera in hand, taking the long way home.',interests:['photo','trail']},
-  samtaylor: {role:'Designer',location:'',bio:'Sketches, ideas, and conversations with other makers.',interests:['studio']}
-};
+const profileDetails = {};
 function profileLink(person,tab='posts') {
   const id=person.uid?'member-'+encodeURIComponent(person.uid):person.handle.slice(1);
   return '#profile/'+id+(tab==='posts'?'':'/'+tab);
@@ -24,7 +15,7 @@ function readProfileRoute(slug) {
   return {person,tab:profileTabs(person).includes(tab)?tab:'posts'};
 }
 function profileInfo(person) {
-  const defaults=person.uid?{role:'Community member',location:'',bio:'',interests:[]}:profileDetails[person.handle.slice(1)];
+  const defaults=person.uid?{role:'Community member',location:'',bio:'',interests:[]}:(profileDetails[person.handle.slice(1)]||{role:'',location:'',bio:'',interests:[]});
   return person===me ? {...defaults,...storeRead('profile-details',{}),interests:defaults.interests} : defaults;
 }
 function renderProfile({person,tab}) {
@@ -36,7 +27,7 @@ function renderProfile({person,tab}) {
   const replies=all.flatMap(post=>post.comments.filter(byPerson).map(c=>({post,text:c.text})));
   const postUrl=p=>'#post-'+encodeURIComponent(p.id);
   const link=profileLink(person);
-  const interests=info.interests.map(id=>communityList.find(c=>c.id===id));
+  const interests=info.interests.map(id=>communityList.find(c=>c.id===id)).filter(Boolean);
   let content='';
   if(tab==='posts') {
     content=posts.map(post=>`<a class="pv-post" href="${postUrl(post)}">${post.photos[0]?`<img src="${escapeUI(post.photos[0])}" alt="">`:''}<span><small>${escapeUI(post.time)}</small><span>${escapeUI(post.text||'Photo post')}</span></span>${uiIcon('chevron-right')}</a>`).join('');

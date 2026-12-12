@@ -172,6 +172,7 @@ input::placeholder, textarea::placeholder { color: #858c99; opacity: 1; }
 .event-location { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
 .event-location svg { height: 13px; width: 13px; }
 .right-rail .event-card { padding-bottom: 18px; }
+.right-rail .muted { color: var(--muted); font-size: 13px; margin: 2px 0 4px; }
 .online-count { display: inline-flex; align-items: center; gap: 5px; color: #758074; font-size: 11px; }
 .online-count i { background: #46b07c; width: 6px; height: 6px; border-radius: 50%; }
 .contact-row { min-height: 44px; }
