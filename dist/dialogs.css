@@ -225,6 +225,8 @@
 .delete-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
 .danger-button { background: #d93842; color: #fff; }
 .danger-button:hover { background: #b92b34; }
+.notif-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.notif-preview { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .post-comments { padding: 15px 20px 19px; border-top: 1px solid #e9edf3; }
 .post-comments ul { display: grid; gap: 9px; margin: 0 0 13px; padding: 0; list-style: none; }
 .post-comments ul:empty { display: none; }

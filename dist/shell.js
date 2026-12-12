@@ -318,6 +318,86 @@ function openProfile(name=me.name) {
   toggleNav(false);
   location.hash=profileLink(p);
 }
+function notifAge(ms) {
+  if (!ms) return '';
+  const m = Math.max(0, Math.floor((Date.now() - ms) / 60000));
+  if (!m) return 'Just now';
+  if (m < 60) return m + 'm ago';
+  const h = Math.floor(m / 60);
+  if (h < 24) return h + 'h ago';
+  return new Date(ms).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+}
+let cachedNotifications = [];
+function buildNotificationsList(remote) {
+  const clearedAt = storeRead('notifications-cleared-at', 0);
+  const postItems = (window.Square?.posts?.() || [])
+    .filter(p => p.uid && p.uid !== me.uid && (p.created || 0) > clearedAt)
+    .slice(0, 10)
+    .map(p => ({
+      id: 'post_' + p.id,
+      type: 'post',
+      actorUid: p.uid,
+      actorName: p.name,
+      actorAvatar: p.avatar,
+      targetId: p.id,
+      preview: p.text || 'Photo post',
+      created: p.created || 0,
+      remote: false
+    }));
+  const remoteItems = (remote || []).filter(n => (n.created || 0) >= clearedAt).map(n => ({ ...n, remote: true }));
+  return [...remoteItems, ...postItems].sort((a, b) => (b.created || 0) - (a.created || 0));
+}
+function updateNotificationBadge(items) {
+  const btn = $el('#notification-button');
+  if (!btn) return;
+  if (!me.uid) { btn.classList.remove('unread'); return; }
+  const seenAt = storeRead('notifications-seen-at', 0);
+  const hasUnread = items.some(n => (n.created || 0) > seenAt);
+  btn.classList.toggle('unread', hasUnread);
+}
+async function refreshNotifications() {
+  if (!me.uid) return [];
+  const remote = await (window.Square?.loadNotifications?.() || Promise.resolve([]));
+  cachedNotifications = buildNotificationsList(remote);
+  updateNotificationBadge(cachedNotifications);
+  return cachedNotifications;
+}
+function notificationItemHtml(n) {
+  const href = n.type === 'follow'
+    ? '#profile/member-' + encodeURIComponent(n.actorUid || n.targetId)
+    : '#post-' + encodeURIComponent(n.targetId);
+  const actionText = n.type === 'follow' ? 'started following you.'
+    : n.type === 'like' ? 'liked your post.'
+    : n.type === 'comment' ? 'commented on your post.'
+    : 'shared a new post.';
+  const snippet = n.preview ? '<small class="notif-preview">' + escapeUI(n.preview) + '</small>' : '';
+  const when = notifAge(n.created);
+  return '<a class="directory-person notif-row" href="' + href + '" data-shell-close>'
+    + '<img class="avatar" src="' + escapeUI(n.actorAvatar || asset('bulls-logo-48.png')) + '" alt="">'
+    + '<span class="name-pair"><strong>' + escapeUI(n.actorName) + ' ' + actionText + '</strong>' + snippet + (when ? '<small>' + escapeUI(when) + '</small>' : '') + '</span>'
+    + uiIcon('chevron-right') + '</a>';
+}
+function renderNotificationsDialog(items) {
+  const body = items.length
+    ? '<div class="notif-head"><span class="muted">' + items.length + (items.length === 1 ? ' update' : ' updates') + '</span><button type="button" class="text-btn" id="clear-notifications">Clear all</button></div>'
+      + items.map(notificationItemHtml).join('')
+    : '<p class="muted">No notifications yet.</p>';
+  shellDialog('Notifications', body);
+  const clearBtn = $el('#clear-notifications');
+  if (clearBtn) {
+    clearBtn.onclick = async () => {
+      clearBtn.disabled = true;
+      const remoteIds = items.filter(n => n.remote).map(n => n.id);
+      if (remoteIds.length) await window.Square?.clearNotifications?.(remoteIds);
+      const now = Date.now();
+      storeWrite('notifications-cleared-at', now);
+      storeWrite('notifications-seen-at', now);
+      cachedNotifications = [];
+      updateNotificationBadge([]);
+      renderNotificationsDialog([]);
+    };
+  }
+}
 function act(kind) {
   if(!me.uid && ['profile','messages','notifications'].includes(kind)){window.velloreAccount.prompt();return}
   switch(kind) {
@@ -326,7 +406,14 @@ function act(kind) {
     case 'create-story':window.Square.createStory();break;
     case 'all-stories':shellDialog('Stories','<button class="directory-person" data-action="create-story"><span class="add-story">'+uiIcon('plus')+'</span><strong>Create a story</strong></button>'+window.Square.stories().map(s=>'<button class="directory-person" data-story="'+escapeUI(s.id)+'"><span class="story-ring"><img class="avatar" src="'+escapeUI(s.avatar)+'" alt=""></span><span class="name-pair"><strong>'+escapeUI(s.name)+'</strong><small>'+escapeUI(s.time)+'</small></span>'+uiIcon('chevron-right')+'</button>').join(''));break;
     case 'messages':shellDialog('Messages',people.length?people.map(p=>personButton(p,true)).join(''):'<p class="muted">No conversations yet.</p>');break;
-    case 'notifications':storeWrite('notifications-read',true);$el('#notification-button').classList.remove('unread');shellDialog('Notifications','<p class="muted">No notifications yet.</p>');break;
+    case 'notifications':
+      storeWrite('notifications-seen-at', Date.now());
+      $el('#notification-button').classList.remove('unread');
+      renderNotificationsDialog(cachedNotifications.length ? cachedNotifications : buildNotificationsList([]));
+      refreshNotifications().then(fresh => {
+        if ($el('#dialog').open && $el('#dialog').getAttribute('aria-label') === 'Notifications') renderNotificationsDialog(fresh);
+      });
+      break;
     case 'settings':
       shellDialog('Settings',`<div class="account-settings"><strong>${escapeUI(me.name)}</strong><button type="button" class="pv-btn" id="account-sign-out">${me.uid?'Sign out':'Sign in'}</button></div>
         <label class="setting-row">Theme<select id="theme-setting">
@@ -435,10 +522,12 @@ document.addEventListener('square:stories',renderStories);
 document.addEventListener('square:posts',()=>{
   renderCommunityNav();
   renderUpcomingEvent();
+  refreshNotifications();
   if($el('#global-search')?.value.trim()&&!$el('#search-live')?.hidden)renderLiveSearch($el('#global-search').value);
   if(location.hash.startsWith('#community-')||['communities','events','search'].includes(currentView))showRoute();
 });
 function initializeVillage(){
   buildShell();renderStories();showRoute();
-  if(storeRead('notifications-read',false))$el('#notification-button').classList.remove('unread');
+  refreshNotifications();
+  if(me.uid) setInterval(()=>{ if(!document.hidden) refreshNotifications(); }, 30000);
 }

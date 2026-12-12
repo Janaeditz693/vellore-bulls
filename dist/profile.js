@@ -83,6 +83,9 @@ document.addEventListener('click',async event=>{
     if(storeWrite('following',next)){
       renderProfile(route);
       window.Square.toast(exists?'Unfollowed '+route.person.name+'.':'Following '+route.person.name+'.');
+      if(!exists && route.person.uid && route.person.uid!==me.uid){
+        window.Square.notify?.({ id:'follow_'+route.person.uid+'_'+me.uid, recipientUid:route.person.uid, type:'follow', targetId:me.uid, preview:'' });
+      }
     }
     return;
   }

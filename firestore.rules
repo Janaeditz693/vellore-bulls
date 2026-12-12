@@ -26,5 +26,47 @@ service cloud.firestore {
       allow create: if request.auth != null && validPost();
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
+
+    match /postLikes/{likeId} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && likeId == request.resource.data.postId + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['postId','uid','createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.postId is string
+        && request.resource.data.createdAt == request.time;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    match /postComments/{commentId} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && commentId.matches('[a-zA-Z0-9-]{8,64}')
+        && request.resource.data.keys().hasAll(['postId','uid','name','text','createdAt'])
+        && request.resource.data.keys().hasOnly(['postId','uid','name','text','createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.postId is string
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 160
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000
+        && request.resource.data.createdAt == request.time;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    match /notifications/{notifId} {
+      allow read: if request.auth != null && resource.data.recipientUid == request.auth.uid;
+      allow create: if request.auth != null
+        && notifId.matches('[a-zA-Z0-9_-]{8,96}')
+        && request.resource.data.keys().hasAll(['recipientUid','actorUid','actorName','actorAvatar','type','targetId','preview','createdAt'])
+        && request.resource.data.keys().hasOnly(['recipientUid','actorUid','actorName','actorAvatar','type','targetId','preview','createdAt'])
+        && request.resource.data.actorUid == request.auth.uid
+        && request.resource.data.recipientUid is string && request.resource.data.recipientUid != request.auth.uid
+        && request.resource.data.type in ['follow','like','comment','post']
+        && request.resource.data.actorName is string && request.resource.data.actorName.size() > 0 && request.resource.data.actorName.size() <= 160
+        && request.resource.data.actorAvatar is string && request.resource.data.actorAvatar.size() <= 2048
+        && request.resource.data.targetId is string && request.resource.data.targetId.size() <= 160
+        && request.resource.data.preview is string && request.resource.data.preview.size() <= 240
+        && request.resource.data.createdAt == request.time;
+      allow delete: if request.auth != null && resource.data.recipientUid == request.auth.uid;
+    }
   }
 }
