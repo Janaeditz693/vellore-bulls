@@ -40,6 +40,7 @@
     hide: '<path d="M3 3l18 18M10 5.5 12 5c6 0 10 7 10 7l-2.2 3M6.2 6.5A22 22 0 0 0 2 12s4 7 10 7a11 11 0 0 0 5-1.3"/><path d="M10 10a3 3 0 0 0 4.3 4.2"/>',
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
     pin: '<path d="M19 9.5c0 5.1-7 11.5-7 11.5S5 14.6 5 9.5a7 7 0 1 1 14 0Z"/><circle cx="12" cy="9.2" r="2.4"/>',
+    trash: '<path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
   };
   function icon(name, size = 20) {
     return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name] || ''}</svg>`;
@@ -224,7 +225,7 @@
         ${avatar(post)}<span class="post-author"><strong>${h(post.name)}</strong><span class="post-meta">${h(post.time)} <span aria-hidden="true">·</span> ${icon('globe', 13)}<span class="sr-only" hidden>Public post</span></span></span>
       </a>
       <div class="post-menu-wrap"><button class="post-more icon-button" type="button" data-act="menu" aria-label="Post options" aria-expanded="false">${icon('more')}</button>
-      <div class="post-menu" hidden><button type="button" data-act="save">${icon('bookmark',16)} ${post.saved ? 'Unsave post' : 'Save post'}</button><button type="button" data-act="share">${icon('link',16)} Copy post link</button><button type="button" data-act="hide">${icon('hide',16)} Hide post</button></div></div></div>
+      <div class="post-menu" hidden><button type="button" data-act="save">${icon('bookmark',16)} ${post.saved ? 'Unsave post' : 'Save post'}</button><button type="button" data-act="share">${icon('link',16)} Copy post link</button><button type="button" data-act="hide">${icon('hide',16)} Hide post</button>${me.uid && post.uid === me.uid ? `<button type="button" class="danger-item" data-act="delete">${icon('trash',16)} Delete post</button>` : ''}</div></div></div>
       ${bodyMarkup}
       ${pictures ? `<div class="post-gallery gallery-${photoList.length}">${pictures}</div>` : ''}
       <div class="post-stats"><span class="like-summary">${post.likes ? `<span class="reaction-stack"><i class="reaction-like">${icon('thumb', 11)}</i><i class="reaction-heart">${icon('heart', 10)}</i></span>` : ''}<span>${post.likes}</span></span>
@@ -744,6 +745,31 @@
       field?.focus(); field?.select();
     }
   }
+  function confirmDeletePost(p) {
+    if (!me.uid || p.uid !== me.uid) return;
+    showDialog('Delete post?', `<div class="dialog-body"><p class="muted">This post will be removed from the feed.</p><div class="delete-actions"><button type="button" class="pv-btn" data-modal-close>Cancel</button><button type="button" class="primary-button danger-button" id="confirm-delete-post">Delete</button></div></div>`, 'delete');
+    document.getElementById('confirm-delete-post').onclick = async event => {
+      const btn = event.currentTarget;
+      btn.disabled = true;
+      try {
+        if (publicPosts.has(p.id)) {
+          await (await publicFeed).remove(p.id);
+          publicPosts.delete(p.id);
+        }
+        const changes = { ...state.changes };
+        delete changes[p.id];
+        persist({ ...state, localPosts: state.localPosts.filter(item => item.id !== p.id), changes });
+        closeDialog();
+        notifyPosts();
+        toast('Post deleted.');
+      } catch (error) {
+        btn.disabled = false;
+        toast(error.code === 'permission-denied'
+          ? 'Publish the updated Firestore rules in Firebase Console to delete live posts.'
+          : (error.code ? 'Your post could not be deleted. Please try again.' : error.message));
+      }
+    };
+  }
   document.addEventListener('click', ev => {
     const button = ev.target.closest?.('button');
     if (button?.hasAttribute('data-modal-close')) { closeDialog(); return; }
@@ -789,6 +815,7 @@
         break;
       case 'share': copyPost(p); break;
       case 'hide': if (changePost(p.id, { hidden: true })) toast('Post hidden from your feed.'); break;
+      case 'delete': confirmDeletePost(p); break;
       case 'photo': showPhoto(p, Number(button.dataset.index)); break;
     }
   });

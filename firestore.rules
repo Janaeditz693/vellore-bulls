@@ -24,6 +24,7 @@ service cloud.firestore {
       allow get: if true;
       allow list: if request.query.limit != null && request.query.limit <= 40;
       allow create: if request.auth != null && validPost();
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
   }
 }

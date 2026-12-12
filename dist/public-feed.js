@@ -1,6 +1,6 @@
 import { app } from './firebase.js';
 import { getAuth } from './vendor/firebase-auth-13.4.0.js';
-import { getFirestore, collection, query, orderBy, limit, doc, getDoc, getDocs, setDoc, serverTimestamp } from './vendor/firebase-firestore-lite-13.4.0.js';
+import { getFirestore, collection, query, orderBy, limit, doc, getDoc, getDocs, setDoc, deleteDoc, serverTimestamp } from './vendor/firebase-firestore-lite-13.4.0.js';
 
 const posts = collection(getFirestore(app), 'feedPosts');
 const logo = 'assets/bulls-logo-48.png';
@@ -47,4 +47,10 @@ export async function publish(post) {
     avatar:/^https:\/\/lh\d+\.googleusercontent\.com\//.test(post.avatar)?post.avatar:logo,
     text:post.text, photo, publishedAt:serverTimestamp()});
   return { ...post, photos:photo?[photo]:[] };
+}
+export async function remove(id) {
+  if (!/^[a-zA-Z0-9-]{8,64}$/.test(id)) return;
+  const user = getAuth(app).currentUser;
+  if (!user) throw new Error('Sign in again to delete your post.');
+  await deleteDoc(doc(posts, id));
 }
