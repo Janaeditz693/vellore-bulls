@@ -21,7 +21,9 @@ const symbols = {
   check:'<path d="m4.5 12 5 5 10-11"/>',
   send:'<path d="m3 11 18-8-7.3 18-2.5-8.2L3 11Zm8.2 1.8L21 3"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
-  back:'<path d="M20 12H4m6-6-6 6 6 6"/>'
+  back:'<path d="M20 12H4m6-6-6 6 6 6"/>',
+  home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1Z"/>',
+  user:'<circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5c0-3.7 3.4-6 7.5-6s7.5 2.3 7.5 6"/>'
 };
 const uiIcon = (name) => '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(symbols[name]||'')+'</svg>';
 const asset = name => 'assets/'+name;
@@ -68,6 +70,15 @@ function buildShell() {
     ? people.slice(0,3).map(p=>'<button class="person-row contact-row" data-contact="'+escapeUI(p.name)+'"><span class="avatar-wrap"><img class="avatar" src="'+escapeUI(p.avatar)+'" alt=""><i class="status-dot"></i></span><strong>'+escapeUI(p.name)+'</strong>'+uiIcon('message')+'</button>').join('')
     : '<p class="muted">No contacts online yet.</p>';
   renderUpcomingEvent();
+  const bottomNav=$el('#bottom-nav');
+  if(bottomNav) {
+    bottomNav.innerHTML=
+      '<a class="bottom-nav-item" href="#feed" data-view="feed" aria-label="News Feed">'+uiIcon('home')+'</a>'+
+      '<a class="bottom-nav-item" href="#events" data-view="events" aria-label="Events">'+uiIcon('events')+'</a>'+
+      '<button type="button" class="bottom-nav-create" data-compose="text" aria-label="Create post">'+uiIcon('plus')+'</button>'+
+      '<a class="bottom-nav-item" href="#saved" data-view="saved" aria-label="Saved">'+uiIcon('saved')+'</a>'+
+      '<button type="button" class="bottom-nav-item" data-action="profile" data-view="profile" aria-label="Profile">'+uiIcon('user')+'</button>';
+  }
 }
 function renderUpcomingEvent() {
   const container=$el('#upcoming-event');

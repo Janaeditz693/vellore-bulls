@@ -72,5 +72,9 @@
 [data-theme="dark"] .primary-button { background: var(--yellow); color: var(--navy); }
 [data-theme="dark"] .primary-button:hover { background: var(--saffron); }
 [data-theme="dark"] .primary-button:disabled { background: var(--control); color: var(--muted); }
+[data-theme="dark"] .bottom-nav { background: #23272f; border: 1px solid var(--line); box-shadow: 0 14px 34px rgba(0,0,0,.5); }
+[data-theme="dark"] .bottom-nav-item { color: var(--muted); }
+[data-theme="dark"] .bottom-nav-item.selected { background: var(--hover); color: var(--ink); }
+[data-theme="dark"] .bottom-nav-create { background: var(--yellow); color: var(--navy); }
 [data-theme="dark"] .post-action.is-active svg { fill: #594122; }
 [data-theme="dark"] :focus-visible { outline-color: var(--saffron); }
