@@ -150,7 +150,7 @@
   position: static; width: 100%; max-height: 70%; padding: 0 44px; overflow: auto;
   font-size: clamp(18px,4vw,25px); text-align: center; background: transparent;
 }
-#alternate-view .directory, #alternate-view .community-page { padding: 23px; }
+#alternate-view .directory { padding: 23px; }
 #alternate-view :is(.directory, .community-page) h2 {
   margin: 0 0 14px; font-size: 16px; font-weight: 700; line-height: 1.4; letter-spacing: -.02em; overflow-wrap: anywhere;
 }

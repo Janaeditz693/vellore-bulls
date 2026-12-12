@@ -121,6 +121,22 @@ input::placeholder, textarea::placeholder { color: #858c99; opacity: 1; }
 .post-event-title { font-size: 17px; font-weight: 700; letter-spacing: -.3px; color: var(--ink); }
 .post-event-meta { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted); }
 .post-event-card .post-text { margin: 4px 0 0; }
+.post-community-card { margin: 14px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: #f1eef9; display: grid; gap: 6px; }
+.community-badge { width: fit-content; padding: 3px 8px; border-radius: 999px; background: #27187E; color: #fff; font-size: 10.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+.post-community-link { width: fit-content; margin-top: 4px; }
+.post-group-tag { display: inline-flex; align-items: center; margin: 12px 0 -4px; padding: 3px 9px; border-radius: 999px; background: #f1eef9; color: #27187E; font-size: 11.5px; font-weight: 650; }
+.post-group-tag:hover { text-decoration: underline; }
+.side-create-btn { width: 100%; margin-top: 4px; color: var(--accent); font-weight: 600; }
+.add-community { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 8px; border: 1px dashed currentColor; flex: none; }
+.add-community svg { width: 16px; height: 16px; }
+.community-thumb-img { object-fit: cover; }
+.community-page { overflow: hidden; margin-bottom: 18px; }
+.community-cover-img { display: block; width: 100%; max-height: 210px; object-fit: cover; }
+#alternate-view .community-page { padding: 0; }
+.community-page-body { padding: 23px; }
+.community-page-body > .community-thumb { display: inline-flex; width: 53px; height: 53px; border-radius: 13px; font-size: 22px !important; }
+.community-page-body h2 { margin: 12px 0 4px; font-size: 22px; letter-spacing: -.4px; }
+.community-page-body > p { margin: 10px 0; line-height: 1.55; }
 .events-list { display: grid; gap: 16px; }
 #alternate-view .events-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 #alternate-view .events-head h2 { margin: 0; }

@@ -42,7 +42,8 @@ function renderProfile({person,tab}) {
   const replies=all.flatMap(post=>post.comments.filter(byPerson).map(c=>({post,text:c.text})));
   const postUrl=p=>'#post-'+encodeURIComponent(p.id);
   const link=profileLink(person);
-  const interests=info.interests.map(id=>communityList.find(c=>c.id===id)).filter(Boolean);
+  const interestIds = own ? joinedCommunities() : info.interests;
+  const interests=interestIds.map(id=>getCommunities().find(c=>c.id===id)).filter(Boolean);
   let content='';
   if(tab==='posts') {
     content=posts.map(post=>`<a class="pv-post" href="${postUrl(post)}">${post.photos[0]?`<img src="${escapeUI(post.photos[0])}" alt="">`:''}<span><small>${escapeUI(post.time)}</small><span>${escapeUI(post.text||'Photo post')}</span></span>${uiIcon('chevron-right')}</a>`).join('');

@@ -147,6 +147,33 @@
       created: post.created || 0
     };
   }
+  function parseCommunityPost(post) {
+    const raw = String(post?.text || '');
+    if (!raw.startsWith('🏘️ Community: ')) return null;
+    const lines = raw.split('\n');
+    const name = lines[0].slice('🏘️ Community: '.length).trim();
+    if (!name) return null;
+    let i = 1;
+    let type = 'Community';
+    if (lines[i]?.startsWith('Category: ')) { type = lines[i].slice(10).trim() || 'Community'; i++; }
+    const desc = lines.slice(i).join('\n').trim();
+    return {
+      id: post.id,
+      name,
+      type,
+      desc,
+      photo: post.photos?.[0] || '',
+      author: post.name,
+      uid: post.uid || '',
+      created: post.created || 0
+    };
+  }
+  function parseGroupTag(post) {
+    const raw = String(post?.text || '');
+    const m = raw.match(/^🏷️ Group: (.+?) \[#([a-zA-Z0-9-]{8,64})\](?:\n([\s\S]*))?$/);
+    if (!m) return null;
+    return { name: m[1].trim(), id: m[2], body: (m[3] || '').trim() };
+  }
   function formatEventWhen(dateStr, timeStr) {
     if (!dateStr && !timeStr) return '';
     if (!dateStr) return timeStr;
@@ -173,6 +200,8 @@
     const panel = openComments.has(post.id);
     const commentList = post.comments.map(c => `<li><strong>${h(c.name)}</strong><span>${h(c.text)}</span></li>`).join('');
     const eventData = parseEventPost(post);
+    const communityData = eventData ? null : parseCommunityPost(post);
+    const groupTag = (!eventData && !communityData) ? parseGroupTag(post) : null;
     const bodyMarkup = eventData
       ? `<div class="post-event-card">
           <span class="event-badge">Event</span>
@@ -181,7 +210,15 @@
           ${eventData.location ? `<div class="post-event-meta">${icon('pin', 14)}<span>${h(eventData.location)}</span></div>` : ''}
           ${eventData.details ? `<p class="post-text">${h(eventData.details).replace(/\n/g, '<br>')}</p>` : ''}
         </div>`
-      : (post.text ? `<p class="post-text">${h(post.text).replace(/\n/g, '<br>')}</p>` : '');
+      : communityData
+      ? `<div class="post-community-card">
+          <span class="community-badge">Community</span>
+          <h3 class="post-event-title">${h(communityData.name)}</h3>
+          <div class="post-event-meta"><span>${h(communityData.type)}</span></div>
+          ${communityData.desc ? `<p class="post-text">${h(communityData.desc).replace(/\n/g, '<br>')}</p>` : ''}
+          <a class="pv-btn post-community-link" href="#community-${encodeURIComponent(communityData.id)}">Open community</a>
+        </div>`
+      : `${groupTag ? `<a class="post-group-tag" href="#community-${encodeURIComponent(groupTag.id)}">${h(groupTag.name)}</a>` : ''}${(groupTag ? groupTag.body : post.text) ? `<p class="post-text">${h(groupTag ? groupTag.body : post.text).replace(/\n/g, '<br>')}</p>` : ''}`;
     return `<article class="post-card" id="post-${h(post.id)}" data-post="${h(post.id)}">
       <div class="post-head"><a class="post-profile-link" href="${h(profileLink(author))}" aria-label="View ${h(post.name)}’s profile">
         ${avatar(post)}<span class="post-author"><strong>${h(post.name)}</strong><span class="post-meta">${h(post.time)} <span aria-hidden="true">·</span> ${icon('globe', 13)}<span class="sr-only" hidden>Public post</span></span></span>
@@ -205,9 +242,16 @@
     const node = document.getElementById('post-list');
     if (!node) return;
     const query = String(filter.query || '').trim().toLowerCase();
-    const list = posts().filter(p =>
-      (!filter.saved || p.saved) && (!filter.author || filter.author === p.name) &&
-      (!query || (p.name + ' ' + p.text).toLowerCase().includes(query)));
+    const list = posts().filter(p => {
+      if (filter.saved && !p.saved) return false;
+      if (filter.author && filter.author !== p.name) return false;
+      if (filter.communityId) {
+        const tag = parseGroupTag(p);
+        if (!tag || tag.id !== filter.communityId) return false;
+      }
+      if (query && !(p.name + ' ' + p.text).toLowerCase().includes(query)) return false;
+      return true;
+    });
     if (filter.sort === 'popular' || filter.sort === 'top') list.sort((a, b) => b.likes - a.likes);
     if (typeof filter.predicate === 'function') {
       node.innerHTML = list.filter(filter.predicate).map(postMarkup).join('');
@@ -216,7 +260,7 @@
     }
     syncGalleryRatios(node);
     if (!node.children.length) {
-      const empty = filter.saved ? 'Your saved posts will appear here.' : query ? 'No posts match your search.' : 'No posts to show yet.';
+      const empty = filter.communityId ? 'No posts in this community yet.' : filter.saved ? 'Your saved posts will appear here.' : query ? 'No posts match your search.' : 'No posts to show yet.';
       node.innerHTML = `<div class="feed-empty post-card"><p>${h(empty)}</p></div>`;
     }
   }
@@ -315,10 +359,11 @@
     else { cw = w; ch = cw / ratio; }
     return { x: (w - cw) / 2, y: (h - ch) / 2, w: cw, h: ch };
   }
-  function compose(mode = 'text', initialText = '') {
+  function compose(mode = 'text', initialText = '', targetGroup = null) {
     if (!window.velloreAccount.prompt('Sign in or create an account to post in the village feed.')) return;
     const isStory = mode === 'story';
     const isEvent = mode === 'event';
+    const isCommunity = mode === 'community';
     const extra = isEvent
       ? `<label class="form-field">Event title<input name="eventTitle" placeholder="Name your event" maxlength="100" required></label>
         <div class="event-form-row">
@@ -326,17 +371,29 @@
           <label class="form-field">Time<input type="time" name="eventTime"></label>
         </div>
         <label class="form-field">Location<input name="eventLocation" placeholder="Where is it happening?" maxlength="100"></label>`
+      : isCommunity
+      ? `<label class="form-field">Community name<input name="communityName" placeholder="e.g. Vellore Farmers, Katpadi Cricket" maxlength="80" required></label>
+        <label class="form-field">Category<select name="communityCategory">
+          <option value="Community">Community</option>
+          <option value="Farming">Farming</option>
+          <option value="Village markets">Village markets</option>
+          <option value="Sports">Sports</option>
+          <option value="Education">Education</option>
+          <option value="Culture">Culture</option>
+          <option value="Local help">Local help</option>
+        </select></label>`
       : mode === 'checkin' ? '<label class="form-field">Location<input name="detail" placeholder="Where are you?" maxlength="100"></label>'
       : mode === 'tag' ? '<label class="form-field">With<input name="detail" placeholder="Friend’s name" maxlength="80"></label>' : '';
-    const dialogTitle = isStory ? 'Create a story' : isEvent ? 'Create an event' : 'Create a post';
-    const submitLabel = isStory ? 'Share story' : isEvent ? 'Post event' : 'Post';
-    const placeholder = isStory ? 'Share a moment…' : isEvent ? 'Share event details…' : 'What’s on your mind?';
+    const dialogTitle = isStory ? 'Create a story' : isEvent ? 'Create an event' : isCommunity ? 'Create a community' : targetGroup ? `Post in ${targetGroup.name}` : 'Create a post';
+    const submitLabel = isStory ? 'Share story' : isEvent ? 'Post event' : isCommunity ? 'Create community' : 'Post';
+    const placeholder = isStory ? 'Share a moment…' : isEvent ? 'Share event details…' : isCommunity ? 'Describe what this community or group is about…' : 'What’s on your mind?';
+    const subtitle = isStory ? 'Your story · 24 hours' : isEvent ? 'Feed & Events' : isCommunity ? 'Community group' : targetGroup ? targetGroup.name : 'Your feed';
     showDialog(dialogTitle, `<form class="compose-form dialog-body">
-      <div class="compose-person">${avatar(me)}<div><strong>${h(me.name)}</strong><span>${isStory ? 'Your story · 24 hours' : isEvent ? 'Feed & Events' : 'Your feed'}</span></div></div>
+      <div class="compose-person">${avatar(me)}<div><strong>${h(me.name)}</strong><span>${h(subtitle)}</span></div></div>
       ${extra}
-      <textarea name="message" aria-label="${isStory ? 'Story text' : isEvent ? 'Event details' : 'Post text'}" placeholder="${placeholder}" maxlength="${isStory ? 300 : 3800}" rows="${isEvent ? 3 : 4}">${h(initialText)}</textarea>
+      <textarea name="message" aria-label="${isStory ? 'Story text' : isEvent ? 'Event details' : isCommunity ? 'Community description' : 'Post text'}" placeholder="${placeholder}" maxlength="${isStory ? 300 : 3800}" rows="${isEvent || isCommunity ? 3 : 4}">${h(initialText)}</textarea>
       <div class="upload-preview" hidden></div>
-      <div class="dialog-actions"><label class="photo-label" tabindex="0" role="button">${icon('image',19)} Add photo<input name="photo" type="file" accept="image/*" hidden></label>
+      <div class="dialog-actions"><label class="photo-label" tabindex="0" role="button">${icon('image',19)} ${isCommunity ? 'Cover photo' : 'Add photo'}<input name="photo" type="file" accept="image/*" hidden></label>
       <button class="primary-button" type="submit" disabled>${submitLabel}</button></div></form>`, isStory ? 'compose-story' : 'compose');
     const form = document.querySelector('#dialog-content .compose-form');
     if (!form) return;
@@ -357,6 +414,8 @@
     const update = () => {
       const hasContent = isEvent
         ? Boolean(form.elements.eventTitle?.value.trim())
+        : isCommunity
+        ? Boolean(form.elements.communityName?.value.trim())
         : Boolean(edit.value.trim() || photo || form.elements.detail?.value.trim());
       submit.disabled = loading || editingPhoto || !hasContent;
     };
@@ -591,9 +650,19 @@
         if (loc) lines.push('Location: ' + loc);
         if (text) lines.push(text);
         text = lines.join('\n');
+      } else if (isCommunity) {
+        const cname = form.elements.communityName?.value.trim();
+        if (!cname) return;
+        const category = form.elements.communityCategory?.value || 'Community';
+        const lines = ['🏘️ Community: ' + cname, 'Category: ' + category];
+        if (text) lines.push(text);
+        text = lines.join('\n');
       } else if (detail) {
         const descriptor = mode === 'tag' ? 'With ' + detail : 'At ' + detail;
         text = text ? text + '\n' + descriptor : descriptor;
+      }
+      if (!isCommunity && !isEvent && targetGroup) {
+        text = `🏷️ Group: ${targetGroup.name} [#${targetGroup.id}]` + (text ? '\n' + text : '');
       }
       if (!text && !photo) return;
       if (isStory) {
@@ -609,13 +678,20 @@
           toast(error.code ? 'Your post could not be published. Please try again.' : error.message);
           loading=false; update(); return;
         }
+        if (isCommunity && me.uid) {
+          try {
+            const jkey = 'vellore-ui-' + me.uid + ':joined-communities';
+            const joined = JSON.parse(localStorage.getItem(jkey) || '[]');
+            if (!joined.includes(post.id)) localStorage.setItem(jkey, JSON.stringify([post.id, ...joined]));
+          } catch {}
+        }
         notifyPosts();
       }
       closeDialog();
-      toast(isStory ? 'Your story is live.' : isEvent ? 'Your event is live.' : 'Your post is live.');
+      toast(isStory ? 'Your story is live.' : isEvent ? 'Your event is live.' : isCommunity ? 'Your community is live.' : 'Your post is live.');
     });
     update();
-    (isEvent ? form.elements.eventTitle : edit).focus();
+    (isEvent ? form.elements.eventTitle : isCommunity ? form.elements.communityName : edit).focus();
     if (mode === 'photo') upload.click();
   }
   function stories() {
@@ -742,7 +818,10 @@
   function events() {
     return posts().map(parseEventPost).filter(Boolean);
   }
-  window.Square = { compose, story, createStory: () => compose('story'), stories, events, renderPosts, posts, closeDialog, toast, loadPublicFeed };
+  function communities() {
+    return posts().map(parseCommunityPost).filter(Boolean);
+  }
+  window.Square = { compose, story, createStory: () => compose('story'), stories, events, communities, renderPosts, posts, closeDialog, toast, loadPublicFeed };
   function init() {
     renderPosts();
     if (location.hash.startsWith('#post-')) requestAnimationFrame(followLink);

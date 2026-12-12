@@ -39,13 +39,36 @@ const escapeUI = value => String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;'
 const storageKey = k => k==='theme' ? themeStorageKey : 'vellore-ui-'+me.uid+':'+k;
 const storeRead = (k,fallback) => {try{return JSON.parse(localStorage.getItem(storageKey(k)))??fallback}catch{return fallback}};
 const storeWrite = (k,v) => {try{localStorage.setItem(storageKey(k),JSON.stringify(v));return true}catch{window.Square?.toast('Your browser could not save this change.');return false}};
-function thumb(id) {
-  const shapes = {
-    studio:'<path d="M15 15C6 15 3 9 6.4 5.7s9 .7 8.6 9.3C15 6 21 3 24.3 6.4s-.7 9-9.3 8.6c9 0 12 6 8.6 9.3s-9-.7-8.6-9.3c0 9-6 12-9.3 8.6S6.4 14.6 15 15Z" fill="#e8d7ff"/>',
-    photo:'<circle cx="21" cy="8" r="3.6" fill="#fff2c5"/><path d="m-2 26 12-15 11 13 6-7 8 12v4H-2" fill="#c05530"/><path d="m-3 31 17-12 9 6 9-3v10" fill="#783b36"/>',
-    trail:'<circle cx="22" cy="8" r="3" fill="#eae8a5"/><path d="M-2 18 9 9l7 6 7-3 9 8v11H-2" fill="#6b8778"/><path d="m-2 25 11-8 8 3 6-5 9 7v9H-2" fill="#435f52"/><path d="m0 29 13-7 7 3 12-4v10H0" fill="#30483b"/>'
-  };
-  return '<span class="community-thumb thumb-'+id+'"><svg viewBox="0 0 30 30" aria-hidden="true">'+shapes[id]+'</svg></span>';
+function joinedCommunities() {
+  return me.uid ? storeRead('joined-communities', []) : [];
+}
+function isJoinedCommunity(id) {
+  return joinedCommunities().includes(id);
+}
+function getCommunities() {
+  const dynamic = window.Square?.communities?.() || [];
+  const seen = new Set(communityList.map(c => c.id));
+  return [...communityList, ...dynamic.filter(c => !seen.has(c.id))];
+}
+function thumb(target) {
+  const c = typeof target === 'string' ? getCommunities().find(item => item.id === target) : target;
+  if (c?.photo) return '<img class="community-thumb community-thumb-img" src="'+escapeUI(c.photo)+'" alt="">';
+  const name = c?.name || 'C';
+  const letter = escapeUI(name.trim().charAt(0).toUpperCase() || 'C');
+  const palettes = [['#27187E','#5842c3'],['#C8553D','#e58059'],['#14213D','#2f4b82'],['#2e6f5e','#4d9c87']];
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+  const [a, b] = palettes[hash % palettes.length];
+  return '<span class="community-thumb" style="background:linear-gradient(135deg,'+a+','+b+');color:#fff;font-weight:700;font-size:13px;">'+letter+'</span>';
+}
+function renderCommunityNav() {
+  const communityNav=$el('#community-nav');
+  if(!communityNav)return;
+  const list=getCommunities();
+  $el('.community-divider').hidden=false;
+  communityNav.closest('nav').hidden=false;
+  communityNav.innerHTML=list.map(c=>'<a class="community-item'+(currentView==='community-'+c.id?' selected':'')+'" href="#community-'+encodeURIComponent(c.id)+'" data-view="community-'+escapeUI(c.id)+'">'+thumb(c)+'<span>'+escapeUI(c.name)+'</span></a>').join('')
+    +'<button type="button" class="community-item side-create-btn" data-compose="community"><span class="add-community">'+uiIcon('plus')+'</span><span>Create community</span></button>';
 }
 function buildShell() {
   document.querySelectorAll('[data-icon]').forEach(node=>node.innerHTML=uiIcon(node.dataset.icon));
@@ -61,10 +84,7 @@ function buildShell() {
     $el('.side-profile .status-dot').hidden=true;
   }
   $el('#main-nav').innerHTML=shortcuts.map(([id,name,icon])=>'<a class="nav-item" href="#'+id+'" data-view="'+id+'">'+uiIcon(icon)+'<span>'+name+'<small lang="ta">'+tamilNav[id]+'</small></span></a>').join('');
-  const communityNav=$el('#community-nav');
-  communityNav.innerHTML=communityList.map(c=>'<a class="community-item" href="#community-'+c.id+'" data-view="community-'+c.id+'">'+thumb(c.id)+'<span>'+c.name+'</span></a>').join('');
-  $el('.community-divider').hidden=communityList.length===0;
-  communityNav.closest('nav').hidden=communityList.length===0;
+  renderCommunityNav();
   $el('.online-count').hidden=people.length===0;
   $el('#contacts-list').innerHTML=people.length
     ? people.slice(0,3).map(p=>'<button class="person-row contact-row" data-contact="'+escapeUI(p.name)+'"><span class="avatar-wrap"><img class="avatar" src="'+escapeUI(p.avatar)+'" alt=""><i class="status-dot"></i></span><strong>'+escapeUI(p.name)+'</strong>'+uiIcon('message')+'</button>').join('')
@@ -104,9 +124,10 @@ const targetTitles = Object.fromEntries(shortcuts.map(([id,name])=>[id,name]));
 function showRoute() {
   const slug=location.hash.slice(1);
   const profile=readProfileRoute(slug);
+  const allCommunities=getCommunities();
   if(slug.startsWith('search/')) {try{searchTerm=decodeURIComponent(slug.slice(7))}catch{searchTerm=''}}
-  currentView = slug.startsWith('search/')?'search':targetTitles[slug]||communityList.some(c=>'community-'+c.id===slug)?slug:'feed';
-  const community=communityList.find(c=>'community-'+c.id===currentView);
+  currentView = slug.startsWith('search/')?'search':targetTitles[slug]||allCommunities.some(c=>'community-'+c.id===slug)?slug:'feed';
+  const community=allCommunities.find(c=>'community-'+c.id===currentView);
   if(profile) currentView='profile';
   const title=profile ? profile.person.name+'’s profile' : targetTitles[currentView]||community?.name||'Search results';
   document.body.classList.toggle('village-feed',currentView==='feed');
@@ -114,17 +135,20 @@ function showRoute() {
   $el('#view-heading').lang=currentView==='feed'?'ta':'en';
   document.title='Vellore Bulls · '+title;
   document.querySelectorAll('[data-view]').forEach(el=>{const active=el.dataset.view===currentView;el.classList.toggle('selected',active);if(active)el.setAttribute('aria-current','page');else el.removeAttribute('aria-current')});
-  const feed=currentView==='feed', posts=feed||currentView==='saved';
+  const feed=currentView==='feed', showPosts=feed||currentView==='saved'||Boolean(community);
   $el('#composer').hidden=!feed;
   $el('.mobile-stories').hidden=!feed;
   $el('#sort-wrap').hidden=!feed;
-  $el('#post-list').hidden=!posts;
-  $el('#alternate-view').hidden=posts;
+  $el('#post-list').hidden=!showPosts;
+  $el('#alternate-view').hidden=feed||currentView==='saved';
   $el('#sort-label').textContent=({'latest':'Most recent','popular':'Most liked'})[sortMode]||'For you';
   $el('#global-search').value=currentView==='search'?searchTerm:'';
-  if(posts) window.Square?.renderPosts({saved:!feed,sort:sortMode});
+  if(feed||currentView==='saved') window.Square?.renderPosts({saved:!feed,sort:sortMode});
   else if(profile) renderProfile(profile);
-  else renderAlternate(community);
+  else {
+    renderAlternate(community);
+    if(community) window.Square?.renderPosts({communityId:community.id,sort:sortMode});
+  }
   toggleNav(false);
   if(slug.startsWith('post-'))requestAnimationFrame(()=>document.getElementById(slug)?.scrollIntoView({block:'center'}));
   else window.scrollTo(0,0);
@@ -149,7 +173,9 @@ function personButton(p,contact=false) {
   return '<button class="directory-person" data-contact="'+escapeUI(p.name)+'"><img class="avatar" src="'+escapeUI(p.avatar)+'" alt=""><span class="name-pair"><strong>'+escapeUI(p.name)+'</strong><small>'+escapeUI(p.handle)+'</small></span>'+uiIcon('message')+'</button>';
 }
 function communityButton(c) {
-  return '<a class="directory-person" href="#community-'+c.id+'">'+thumb(c.id)+'<span class="name-pair"><strong>'+c.name+'</strong><small>'+c.members+' members · '+c.type+'</small></span>'+uiIcon('chevron-right')+'</a>';
+  const joined=isJoinedCommunity(c.id);
+  const meta=[c.type,c.author?'by '+c.author:'',joined?'Joined':''].filter(Boolean).join(' · ');
+  return '<a class="directory-person" href="#community-'+encodeURIComponent(c.id)+'">'+thumb(c)+'<span class="name-pair"><strong>'+escapeUI(c.name)+'</strong><small>'+escapeUI(meta)+'</small></span>'+uiIcon('chevron-right')+'</a>';
 }
 function eventCardMarkup(ev, inDialog=false) {
   const rsvps=storeRead('event-rsvps',{});
@@ -173,8 +199,25 @@ function renderAlternate(community) {
     const combined=[...followed,...people.filter(p=>!followed.some(f=>f.key===profileKey(p)))];
     v.innerHTML='<div class="card directory"><h2>Following</h2>'+(combined.length?combined.map(p=>personButton(p)).join(''):'<p class="muted">You’re not following anyone yet.</p>')+'</div>';
   }
-  if(currentView==='communities') v.innerHTML='<div class="card directory"><h2>Your communities</h2>'+(communityList.length?communityList.map(communityButton).join(''):'<p class="muted">No communities yet.</p>')+'</div>';
-  if(community)v.innerHTML='<div class="card community-page">'+thumb(community.id)+'<p class="muted">'+community.members+' members · '+community.type+'</p><p>'+community.desc+'</p></div>';
+  if(currentView==='communities') {
+    const list=getCommunities();
+    const header='<div class="events-head"><h2>Communities &amp; groups</h2><button class="primary-button" type="button" data-compose="community">'+uiIcon('plus')+' Create community</button></div>';
+    v.innerHTML='<div class="card directory'+(list.length?'':' events-empty')+'">'+header+(list.length?list.map(communityButton).join(''):'<p class="muted">No communities yet. Create one for your village or interest group!</p>')+'</div>';
+  }
+  if(community) {
+    const joined=isJoinedCommunity(community.id);
+    v.innerHTML='<article class="card community-page">'
+      +(community.photo?'<img class="community-cover-img" src="'+escapeUI(community.photo)+'" alt="'+escapeUI(community.name)+'">':'')
+      +'<div class="community-page-body">'+thumb(community)
+      +'<h2>'+escapeUI(community.name)+'</h2>'
+      +'<p class="muted">'+escapeUI(community.type)+(community.author?' · Created by '+escapeUI(community.author):'')+'</p>'
+      +(community.desc?'<p>'+escapeUI(community.desc)+'</p>':'')
+      +'<div class="pv-actions">'
+      +'<button type="button" class="'+(joined?'pv-btn is-following':'primary-button')+' pv-follow" data-join-community="'+escapeUI(community.id)+'" aria-pressed="'+joined+'">'+uiIcon(joined?'check':'plus')+(joined?'Joined':'Join community')+'</button>'
+      +'<button type="button" class="pv-btn" data-compose-group="'+escapeUI(community.id)+'">'+uiIcon('plus')+' Post in group</button>'
+      +'<button type="button" class="pv-btn pv-share" data-share-community="'+escapeUI(community.id)+'" aria-label="Share community" title="Share community">'+uiIcon('arrow-up-right')+'</button>'
+      +'</div></div></article>';
+  }
   if(currentView==='events') {
     const events=window.Square?.events?.()||[];
     const header='<div class="card directory events-head"><h2>Events</h2><button class="primary-button" type="button" data-compose="event">'+uiIcon('plus')+' Create event</button></div>';
@@ -185,7 +228,7 @@ function renderAlternate(community) {
   if(currentView==='search') {
     const q=searchTerm.toLowerCase();
     const ps=(me.uid?[me,...people]:people).filter(p=>(p.name+p.handle).toLowerCase().includes(q));
-    const cs=communityList.filter(c=>(c.name+' '+c.type+' '+c.desc).toLowerCase().includes(q));
+    const cs=getCommunities().filter(c=>(c.name+' '+c.type+' '+c.desc).toLowerCase().includes(q));
     const matches=(window.Square?.posts?.()||[]).filter(p=>String(p.text||'').toLowerCase().includes(q));
     v.innerHTML='<div class="card directory"><h2>Results for “'+escapeUI(searchTerm)+'”</h2>'+ps.map(p=>personButton(p)).join('')+cs.map(communityButton).join('')+matches.map(p=>'<a class="search-post" href="#post-'+encodeURIComponent(p.id)+'">'+escapeUI(p.text)+'</a>').join('')+(ps.length+cs.length+matches.length===0?'<p class="muted">No matches. Try a name, community, or phrase from a post.</p>':'')+'</div>';
   }
@@ -237,6 +280,29 @@ document.addEventListener('click',e=>{
   if(!b){if(e.target===$el('#dialog')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)openDialogClose()}return}
   if(b.matches('[data-shell-close]'))openDialogClose();
   if(b.dataset.compose)window.Square.compose(b.dataset.compose);
+  if(b.dataset.composeGroup){
+    const grp=getCommunities().find(c=>c.id===b.dataset.composeGroup);
+    if(grp)window.Square.compose('text','',grp);
+  }
+  if(b.dataset.joinCommunity){
+    const cid=b.dataset.joinCommunity;
+    if(!me.uid){window.velloreAccount.prompt('Sign in or create an account to join communities.');return}
+    const list=joinedCommunities();
+    const exists=list.includes(cid);
+    const next=exists?list.filter(x=>x!==cid):[cid,...list];
+    if(storeWrite('joined-communities',next)){
+      const c=getCommunities().find(item=>item.id===cid);
+      renderAlternate(c);
+      window.Square.toast(exists?'Left '+(c?.name||'community')+'.':'Joined '+(c?.name||'community')+'!');
+    }
+  }
+  if(b.dataset.shareCommunity){
+    const url=new URL(location.href);url.hash='community-'+encodeURIComponent(b.dataset.shareCommunity);
+    navigator.clipboard.writeText(url.href).then(()=>window.Square.toast('Community link copied.')).catch(()=>{
+      shellDialog('Share community','<label class="form-field">Community link<input id="comm-share-link" readonly value="'+escapeUI(url.href)+'"></label>');
+      $el('#comm-share-link')?.select();
+    });
+  }
   if(b.dataset.action){if(b.closest('#dialog')&&b.dataset.action==='create-story')openDialogClose();act(b.dataset.action)}
   if(b.dataset.story){openDialogClose();window.Square.story(b.dataset.story)}
   if(b.dataset.contact)contactDialog(b.dataset.contact);
@@ -279,8 +345,9 @@ window.addEventListener('hashchange',showRoute);
 window.addEventListener('square:stories',renderStories);
 document.addEventListener('square:stories',renderStories);
 document.addEventListener('square:posts',()=>{
+  renderCommunityNav();
   renderUpcomingEvent();
-  if(currentView==='events'||currentView==='search')renderAlternate();
+  if(location.hash.startsWith('#community-')||['communities','events','search'].includes(currentView))showRoute();
 });
 function initializeVillage(){
   buildShell();renderStories();showRoute();

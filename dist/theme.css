@@ -22,6 +22,10 @@
   border-color: var(--line);
 }
 [data-theme="dark"] .post-event-card { background: var(--control); border-color: var(--line); }
+[data-theme="dark"] .post-community-card { background: var(--control); border-color: var(--line); }
+[data-theme="dark"] .community-badge { background: var(--yellow); color: var(--navy); }
+[data-theme="dark"] .post-group-tag { background: #383d45; color: var(--accent); }
+[data-theme="dark"] .side-create-btn { color: var(--accent); }
 [data-theme="dark"] .event-badge { background: #493823; color: var(--accent); }
 [data-theme="dark"] .post-event-title { color: var(--ink); }
 [data-theme="dark"] :is(.brand, .post-text, .name-pair strong, .person-row strong, .nav-item, .community-item, .directory-person, .post-menu button, .pv-about p) { color: var(--ink); }
