@@ -138,8 +138,9 @@ input::placeholder, textarea::placeholder { color: #858c99; opacity: 1; }
 .community-page-body h2 { margin: 12px 0 4px; font-size: 22px; letter-spacing: -.4px; }
 .community-page-body > p { margin: 10px 0; line-height: 1.55; }
 .events-list { display: grid; gap: 16px; }
-#alternate-view .events-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#alternate-view .events-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 #alternate-view .events-head h2 { margin: 0; }
+#alternate-view .events-head .primary-button { white-space: nowrap; flex-shrink: 0; }
 .events-empty .events-head { margin-bottom: 14px; }
 .event-item-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
 .event-item-actions .primary-button { margin-top: 0; }

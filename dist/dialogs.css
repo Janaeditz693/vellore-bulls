@@ -49,6 +49,7 @@
 }
 .primary-button:hover { color: white; background: #105acb; }
 .primary-button:disabled { color: #8e9eb2; background: #eaf0f6; cursor: default; }
+.primary-button svg { width: 16px; height: 16px; flex: none; }
 #dialog .compose-person, #dialog .story-person, #dialog .chat-contact {
   display: flex; align-items: center; gap: 10px;
 }
