@@ -116,6 +116,17 @@ input::placeholder, textarea::placeholder { color: #858c99; opacity: 1; }
 .post-more { width: 30px; height: 30px; color: #818894; }
 .post-more svg { width: 19px; }
 .post-text { font-size: 14px; line-height: 1.65; margin: 14px 0; color: #3a4151; overflow-wrap: anywhere; }
+.post-event-card { margin: 14px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: #faf8f1; display: grid; gap: 6px; }
+.event-badge { width: fit-content; padding: 3px 8px; border-radius: 999px; background: #fff4ce; color: #8c3929; font-size: 10.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+.post-event-title { font-size: 17px; font-weight: 700; letter-spacing: -.3px; color: var(--ink); }
+.post-event-meta { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--muted); }
+.post-event-card .post-text { margin: 4px 0 0; }
+.events-list { display: grid; gap: 16px; }
+#alternate-view .events-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#alternate-view .events-head h2 { margin: 0; }
+.events-empty .events-head { margin-bottom: 14px; }
+.event-item-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.event-item-actions .primary-button { margin-top: 0; }
 .post-gallery { display: grid; gap: 5px; overflow: hidden; border-radius: 10px; background: #fff; aspect-ratio: 4 / 5; }
 .post-gallery.gallery-3 { grid-template-columns: 1.14fr 1fr; grid-template-rows: 1fr 1fr; }
 .post-gallery.gallery-3 .post-photo:first-child { grid-row: 1 / 3; }

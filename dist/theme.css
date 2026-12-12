@@ -21,6 +21,9 @@
   background-color: var(--surface);
   border-color: var(--line);
 }
+[data-theme="dark"] .post-event-card { background: var(--control); border-color: var(--line); }
+[data-theme="dark"] .event-badge { background: #493823; color: var(--accent); }
+[data-theme="dark"] .post-event-title { color: var(--ink); }
 [data-theme="dark"] :is(.brand, .post-text, .name-pair strong, .person-row strong, .nav-item, .community-item, .directory-person, .post-menu button, .pv-about p) { color: var(--ink); }
 [data-theme="dark"] body:not(.village-feed) .view-title h1 { color: var(--ink); }
 [data-theme="dark"] :is(.nav-label, .nav-item svg, .side-foot, .post-stats, .post-action, .icon-button, .composer-options button, .composer-prompt, .pv-meta, .pv-counts, .pv-tabs a, .pv-empty, .event-details > div, .online-count, .feed-empty) { color: var(--muted); }

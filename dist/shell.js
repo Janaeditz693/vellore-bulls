@@ -67,6 +67,20 @@ function buildShell() {
   $el('#contacts-list').innerHTML=people.length
     ? people.slice(0,3).map(p=>'<button class="person-row contact-row" data-contact="'+escapeUI(p.name)+'"><span class="avatar-wrap"><img class="avatar" src="'+escapeUI(p.avatar)+'" alt=""><i class="status-dot"></i></span><strong>'+escapeUI(p.name)+'</strong>'+uiIcon('message')+'</button>').join('')
     : '<p class="muted">No contacts online yet.</p>';
+  renderUpcomingEvent();
+}
+function renderUpcomingEvent() {
+  const container=$el('#upcoming-event');
+  if(!container)return;
+  const list=window.Square?.events?.()||[];
+  const ev=list[0];
+  if(!ev){container.innerHTML='<p class="muted">No upcoming events yet.</p>';return}
+  container.innerHTML='<button class="event-preview" data-event-id="'+escapeUI(ev.id)+'">'
+    +(ev.photo?'<img class="event-art" src="'+escapeUI(ev.photo)+'" alt="'+escapeUI(ev.title)+'">':'')
+    +(ev.date?'<span class="event-date">'+escapeUI(ev.date)+'</span>':'')
+    +'<strong>'+escapeUI(ev.title)+'</strong>'
+    +(ev.location?'<span class="event-location">'+uiIcon('pin')+escapeUI(ev.location)+'</span>':'')
+    +'</button>';
 }
 function renderStories() {
   const stories=window.Square?.stories?.()||[];
@@ -125,12 +139,33 @@ function personButton(p,contact=false) {
 function communityButton(c) {
   return '<a class="directory-person" href="#community-'+c.id+'">'+thumb(c.id)+'<span class="name-pair"><strong>'+c.name+'</strong><small>'+c.members+' members · '+c.type+'</small></span>'+uiIcon('chevron-right')+'</a>';
 }
+function eventCardMarkup(ev, inDialog=false) {
+  const rsvps=storeRead('event-rsvps',{});
+  const going=Boolean(rsvps[ev.id]);
+  return (ev.photo?'<img src="'+escapeUI(ev.photo)+'" class="large-event-art" alt="'+escapeUI(ev.title)+'">':'')
+    +'<div class="event-details">'
+    +(ev.date?'<p class="event-date">'+escapeUI(ev.date)+'</p>':'')
+    +'<h3>'+escapeUI(ev.title)+'</h3>'
+    +(ev.details?'<p>'+escapeUI(ev.details)+'</p>':'')
+    +(ev.location?'<div>'+uiIcon('pin')+escapeUI(ev.location)+'</div>':'')
+    +'<div>'+uiIcon('users')+'Hosted by '+escapeUI(ev.author)+'</div>'
+    +'<div class="event-item-actions">'
+    +'<button class="primary-button" type="button" data-rsvp="'+escapeUI(ev.id)+'">'+(going?'✓ Going':'Attend event')+'</button>'
+    +'<a class="pv-btn" href="#post-'+encodeURIComponent(ev.id)+'"'+(inDialog?' data-shell-close':'')+'>View in feed</a>'
+    +'</div></div>';
+}
 function renderAlternate(community) {
   const v=$el('#alternate-view');
   if(currentView==='friends') v.innerHTML='<div class="card directory"><h2>Your friends</h2>'+(people.length?people.map(p=>personButton(p)).join(''):'<p class="muted">No friends yet.</p>')+'</div>';
   if(currentView==='communities') v.innerHTML='<div class="card directory"><h2>Your communities</h2>'+(communityList.length?communityList.map(communityButton).join(''):'<p class="muted">No communities yet.</p>')+'</div>';
   if(community)v.innerHTML='<div class="card community-page">'+thumb(community.id)+'<p class="muted">'+community.members+' members · '+community.type+'</p><p>'+community.desc+'</p></div>';
-  if(currentView==='events')v.innerHTML='<div class="card directory"><h2>Events</h2><p class="muted">No upcoming events yet.</p></div>';
+  if(currentView==='events') {
+    const events=window.Square?.events?.()||[];
+    const header='<div class="card directory events-head"><h2>Events</h2><button class="primary-button" type="button" data-compose="event">'+uiIcon('plus')+' Create event</button></div>';
+    v.innerHTML=events.length
+      ? '<div class="events-list">'+header+events.map(ev=>'<article class="card event-full">'+eventCardMarkup(ev)+'</article>').join('')+'</div>'
+      : '<div class="card directory events-empty"><div class="events-head"><h2>Events</h2><button class="primary-button" type="button" data-compose="event">'+uiIcon('plus')+' Create event</button></div><p class="muted">No upcoming events yet.</p></div>';
+  }
   if(currentView==='search') {
     const q=searchTerm.toLowerCase();
     const ps=(me.uid?[me,...people]:people).filter(p=>(p.name+p.handle).toLowerCase().includes(q));
@@ -190,6 +225,21 @@ document.addEventListener('click',e=>{
   if(b.dataset.story){openDialogClose();window.Square.story(b.dataset.story)}
   if(b.dataset.contact)contactDialog(b.dataset.contact);
   if(b.dataset.person)openProfile(b.dataset.person);
+  if(b.dataset.eventId){
+    const ev=(window.Square?.events?.()||[]).find(item=>item.id===b.dataset.eventId);
+    if(ev)shellDialog('Event details',eventCardMarkup(ev,true));
+  }
+  if(b.hasAttribute('data-rsvp')){
+    const eventId=b.dataset.rsvp;
+    if(!me.uid){openDialogClose();window.velloreAccount.prompt('Sign in to attend this event.');return}
+    const rsvps=storeRead('event-rsvps',{});
+    const attending=!rsvps[eventId];
+    rsvps[eventId]=attending;
+    if(storeWrite('event-rsvps',rsvps)){
+      document.querySelectorAll('[data-rsvp]').forEach(btn=>{if(btn.dataset.rsvp===eventId)btn.textContent=attending?'✓ Going':'Attend event'});
+      window.Square.toast(attending?'You’re going to this event.':'Attendance updated.');
+    }
+  }
   if(b.id==='sort-toggle'){$el('#sort-menu').hidden=!$el('#sort-menu').hidden;b.setAttribute('aria-expanded',String(!$el('#sort-menu').hidden))}
   if(b.dataset.sort){sortMode=b.dataset.sort;storeWrite('sort',sortMode);$el('#sort-menu').hidden=true;$el('#sort-toggle').setAttribute('aria-expanded','false');showRoute()}
   if(b.matches('.sidebar a,.brand'))toggleNav(false);
@@ -212,6 +262,10 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('hashchange',showRoute);
 window.addEventListener('square:stories',renderStories);
 document.addEventListener('square:stories',renderStories);
+document.addEventListener('square:posts',()=>{
+  renderUpcomingEvent();
+  if(currentView==='events'||currentView==='search')renderAlternate();
+});
 function initializeVillage(){
   buildShell();renderStories();showRoute();
   if(storeRead('notifications-read',false))$el('#notification-button').classList.remove('unread');

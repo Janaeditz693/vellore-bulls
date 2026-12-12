@@ -38,6 +38,8 @@
     send: '<path d="m22 2-6.5 20-4.3-9.2L2 8.5 22 2Zm0 0L11.2 12.8"/>',
     link: '<path d="m10 13.8 4-4M8.5 16l-1 1A3.7 3.7 0 0 1 2 12l4.2-4.2a3.7 3.7 0 0 1 5.3 0m1 8.5a3.7 3.7 0 0 0 5.3 0l4.2-4.2a3.7 3.7 0 0 0-5.5-5l-1 1"/>',
     hide: '<path d="M3 3l18 18M10 5.5 12 5c6 0 10 7 10 7l-2.2 3M6.2 6.5A22 22 0 0 0 2 12s4 7 10 7a11 11 0 0 0 5-1.3"/><path d="M10 10a3 3 0 0 0 4.3 4.2"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+    pin: '<path d="M19 9.5c0 5.1-7 11.5-7 11.5S5 14.6 5 9.5a7 7 0 1 1 14 0Z"/><circle cx="12" cy="9.2" r="2.4"/>',
   };
   function icon(name, size = 20) {
     return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[name] || ''}</svg>`;
@@ -121,6 +123,48 @@
   function avatar(person, extra = '') {
     return `<img class="avatar ${extra}" src="${h(person.avatar)}" alt="" width="42" height="42">`;
   }
+  function parseEventPost(post) {
+    const raw = String(post?.text || '');
+    if (!raw.startsWith('📅 Event: ')) return null;
+    const lines = raw.split('\n');
+    const title = lines[0].slice('📅 Event: '.length).trim();
+    if (!title) return null;
+    let i = 1;
+    let date = '';
+    let location = '';
+    if (lines[i]?.startsWith('Date: ')) { date = lines[i].slice(6).trim(); i++; }
+    if (lines[i]?.startsWith('Location: ')) { location = lines[i].slice(10).trim(); i++; }
+    const details = lines.slice(i).join('\n').trim();
+    return {
+      id: post.id,
+      title,
+      date,
+      location,
+      details,
+      photo: post.photos?.[0] || '',
+      author: post.name,
+      time: post.time,
+      created: post.created || 0
+    };
+  }
+  function formatEventWhen(dateStr, timeStr) {
+    if (!dateStr && !timeStr) return '';
+    if (!dateStr) return timeStr;
+    const parts = dateStr.split('-').map(Number);
+    let label = dateStr;
+    if (parts.length === 3 && parts.every(Number.isFinite)) {
+      const dt = new Date(parts[0], parts[1] - 1, parts[2]);
+      label = dt.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+    }
+    if (!timeStr) return label;
+    const [hh, mm] = timeStr.split(':').map(Number);
+    if (Number.isFinite(hh) && Number.isFinite(mm)) {
+      const period = hh >= 12 ? 'PM' : 'AM';
+      const hour12 = (hh % 12) || 12;
+      return `${label} · ${hour12}:${String(mm).padStart(2, '0')} ${period}`;
+    }
+    return `${label} · ${timeStr}`;
+  }
   function postMarkup(post) {
     const author = post.handle ? post : config.people.find(person => person.name === post.name) || me;
     const photoList = post.photos || [];
@@ -128,13 +172,23 @@
       `<button class="post-photo" type="button" data-act="photo" data-index="${i}" aria-label="View photo ${i + 1}"><img src="${h(src)}" alt="${h(post.alt?.[i] || 'Photo shared by ' + post.name)}"></button>`).join('');
     const panel = openComments.has(post.id);
     const commentList = post.comments.map(c => `<li><strong>${h(c.name)}</strong><span>${h(c.text)}</span></li>`).join('');
+    const eventData = parseEventPost(post);
+    const bodyMarkup = eventData
+      ? `<div class="post-event-card">
+          <span class="event-badge">Event</span>
+          <h3 class="post-event-title">${h(eventData.title)}</h3>
+          ${eventData.date ? `<div class="post-event-meta">${icon('clock', 14)}<span>${h(eventData.date)}</span></div>` : ''}
+          ${eventData.location ? `<div class="post-event-meta">${icon('pin', 14)}<span>${h(eventData.location)}</span></div>` : ''}
+          ${eventData.details ? `<p class="post-text">${h(eventData.details).replace(/\n/g, '<br>')}</p>` : ''}
+        </div>`
+      : (post.text ? `<p class="post-text">${h(post.text).replace(/\n/g, '<br>')}</p>` : '');
     return `<article class="post-card" id="post-${h(post.id)}" data-post="${h(post.id)}">
       <div class="post-head"><a class="post-profile-link" href="${h(profileLink(author))}" aria-label="View ${h(post.name)}’s profile">
         ${avatar(post)}<span class="post-author"><strong>${h(post.name)}</strong><span class="post-meta">${h(post.time)} <span aria-hidden="true">·</span> ${icon('globe', 13)}<span class="sr-only" hidden>Public post</span></span></span>
       </a>
       <div class="post-menu-wrap"><button class="post-more icon-button" type="button" data-act="menu" aria-label="Post options" aria-expanded="false">${icon('more')}</button>
       <div class="post-menu" hidden><button type="button" data-act="save">${icon('bookmark',16)} ${post.saved ? 'Unsave post' : 'Save post'}</button><button type="button" data-act="share">${icon('link',16)} Copy post link</button><button type="button" data-act="hide">${icon('hide',16)} Hide post</button></div></div></div>
-      ${post.text ? `<p class="post-text">${h(post.text).replace(/\n/g, '<br>')}</p>` : ''}
+      ${bodyMarkup}
       ${pictures ? `<div class="post-gallery gallery-${photoList.length}">${pictures}</div>` : ''}
       <div class="post-stats"><span class="like-summary">${post.likes ? `<span class="reaction-stack"><i class="reaction-like">${icon('thumb', 11)}</i><i class="reaction-heart">${icon('heart', 10)}</i></span>` : ''}<span>${post.likes}</span></span>
       <button type="button" class="comment-count" data-act="comment">${post.comments.length} comment${post.comments.length === 1 ? '' : 's'}</button><span class="share-count">${post.shares} share${post.shares === 1 ? '' : 's'}</span></div>
@@ -264,15 +318,26 @@
   function compose(mode = 'text', initialText = '') {
     if (!window.velloreAccount.prompt('Sign in or create an account to post in the village feed.')) return;
     const isStory = mode === 'story';
-    const extra = mode === 'feeling' ? '<label class="form-field">Feeling<select name="detail"><option value="">Choose a feeling</option><option>Happy</option><option>Inspired</option><option>Grateful</option><option>Excited</option></select></label>' :
-      mode === 'checkin' ? '<label class="form-field">Location<input name="detail" placeholder="Where are you?" maxlength="100"></label>' :
-      mode === 'tag' ? '<label class="form-field">With<input name="detail" placeholder="Friend’s name" maxlength="80"></label>' : '';
-    showDialog(isStory ? 'Create a story' : 'Create a post', `<form class="compose-form dialog-body">
-      <div class="compose-person">${avatar(me)}<div><strong>${h(me.name)}</strong><span>${isStory ? 'Your story · 24 hours' : 'Your feed'}</span></div></div>
-      <textarea name="message" aria-label="${isStory ? 'Story text' : 'Post text'}" placeholder="${isStory ? 'Share a moment…' : 'What’s on your mind?'}" maxlength="${isStory ? 300 : 4000}" rows="4">${h(initialText)}</textarea>
-      ${extra}<div class="upload-preview" hidden></div>
+    const isEvent = mode === 'event';
+    const extra = isEvent
+      ? `<label class="form-field">Event title<input name="eventTitle" placeholder="Name your event" maxlength="100" required></label>
+        <div class="event-form-row">
+          <label class="form-field">Date<input type="date" name="eventDate"></label>
+          <label class="form-field">Time<input type="time" name="eventTime"></label>
+        </div>
+        <label class="form-field">Location<input name="eventLocation" placeholder="Where is it happening?" maxlength="100"></label>`
+      : mode === 'checkin' ? '<label class="form-field">Location<input name="detail" placeholder="Where are you?" maxlength="100"></label>'
+      : mode === 'tag' ? '<label class="form-field">With<input name="detail" placeholder="Friend’s name" maxlength="80"></label>' : '';
+    const dialogTitle = isStory ? 'Create a story' : isEvent ? 'Create an event' : 'Create a post';
+    const submitLabel = isStory ? 'Share story' : isEvent ? 'Post event' : 'Post';
+    const placeholder = isStory ? 'Share a moment…' : isEvent ? 'Share event details…' : 'What’s on your mind?';
+    showDialog(dialogTitle, `<form class="compose-form dialog-body">
+      <div class="compose-person">${avatar(me)}<div><strong>${h(me.name)}</strong><span>${isStory ? 'Your story · 24 hours' : isEvent ? 'Feed & Events' : 'Your feed'}</span></div></div>
+      ${extra}
+      <textarea name="message" aria-label="${isStory ? 'Story text' : isEvent ? 'Event details' : 'Post text'}" placeholder="${placeholder}" maxlength="${isStory ? 300 : 3800}" rows="${isEvent ? 3 : 4}">${h(initialText)}</textarea>
+      <div class="upload-preview" hidden></div>
       <div class="dialog-actions"><label class="photo-label" tabindex="0" role="button">${icon('image',19)} Add photo<input name="photo" type="file" accept="image/*" hidden></label>
-      <button class="primary-button" type="submit" disabled>${isStory ? 'Share story' : 'Post'}</button></div></form>`, isStory ? 'compose-story' : 'compose');
+      <button class="primary-button" type="submit" disabled>${submitLabel}</button></div></form>`, isStory ? 'compose-story' : 'compose');
     const form = document.querySelector('#dialog-content .compose-form');
     if (!form) return;
     const edit = form.elements.message;
@@ -289,7 +354,12 @@
     let editingPhoto = false;
     let loading = false;
     let loadId = 0;
-    const update = () => { submit.disabled = loading || editingPhoto || !(edit.value.trim() || photo || form.elements.detail?.value.trim()); };
+    const update = () => {
+      const hasContent = isEvent
+        ? Boolean(form.elements.eventTitle?.value.trim())
+        : Boolean(edit.value.trim() || photo || form.elements.detail?.value.trim());
+      submit.disabled = loading || editingPhoto || !hasContent;
+    };
     const showPreview = () => {
       editingPhoto = false;
       preview.innerHTML = `<img src="${photo}" alt="Selected photo">
@@ -511,8 +581,18 @@
       if (loading) return;
       const detail = form.elements.detail?.value.trim();
       let text = edit.value.trim();
-      if (detail) {
-        const descriptor = mode === 'feeling' ? 'Feeling ' + detail.toLowerCase() : mode === 'tag' ? 'With ' + detail : 'At ' + detail;
+      if (isEvent) {
+        const title = form.elements.eventTitle?.value.trim();
+        if (!title) return;
+        const when = formatEventWhen(form.elements.eventDate?.value, form.elements.eventTime?.value);
+        const loc = form.elements.eventLocation?.value.trim();
+        const lines = ['📅 Event: ' + title];
+        if (when) lines.push('Date: ' + when);
+        if (loc) lines.push('Location: ' + loc);
+        if (text) lines.push(text);
+        text = lines.join('\n');
+      } else if (detail) {
+        const descriptor = mode === 'tag' ? 'With ' + detail : 'At ' + detail;
         text = text ? text + '\n' + descriptor : descriptor;
       }
       if (!text && !photo) return;
@@ -532,10 +612,10 @@
         notifyPosts();
       }
       closeDialog();
-      toast(isStory ? 'Your story is live.' : 'Your post is live.');
+      toast(isStory ? 'Your story is live.' : isEvent ? 'Your event is live.' : 'Your post is live.');
     });
     update();
-    edit.focus();
+    (isEvent ? form.elements.eventTitle : edit).focus();
     if (mode === 'photo') upload.click();
   }
   function stories() {
@@ -659,7 +739,10 @@
     const card = document.getElementById(location.hash.slice(1));
     card?.scrollIntoView({ block: 'start' });
   }
-  window.Square = { compose, story, createStory: () => compose('story'), stories, renderPosts, posts, closeDialog, toast, loadPublicFeed };
+  function events() {
+    return posts().map(parseEventPost).filter(Boolean);
+  }
+  window.Square = { compose, story, createStory: () => compose('story'), stories, events, renderPosts, posts, closeDialog, toast, loadPublicFeed };
   function init() {
     renderPosts();
     if (location.hash.startsWith('#post-')) requestAnimationFrame(followLink);
