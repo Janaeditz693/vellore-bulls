@@ -14,9 +14,10 @@
 .pv-photo { background: #ffead8; color: #82542d; }
 .pv-trail { background: #dff1e9; color: #326455; }
 .pv-skill { background: #f1f5f9; color: #334155; }
-.pv-website { margin: 8px 0 0; font-size: 13px; }
-.pv-website a { display: inline-flex; align-items: center; gap: 5px; color: var(--accent); font-weight: 500; overflow-wrap: anywhere; }
-.pv-website svg { width: 14px; height: 14px; flex: none; }
+.pv-socials { display: flex; flex-wrap: wrap; gap: 7px; margin: 10px 0 0; }
+.pv-social-pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border: 1px solid #d8dfe9; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--ink); background: #f8fafc; }
+.pv-social-pill:hover { background: #eef3fb; border-color: #b9c7db; color: var(--accent); }
+.pv-social-pill svg { width: 14px; height: 14px; flex: none; }
 .pv-counts { gap: 19px; color: #606673; font-size: 13px; }
 .pv-counts b { color: var(--ink); }
 .pv-counts a:hover { color: var(--accent); }

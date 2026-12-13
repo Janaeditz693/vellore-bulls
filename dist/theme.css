@@ -86,6 +86,8 @@
 [data-theme="dark"] .bottom-nav-create { background: var(--yellow); color: var(--navy); }
 [data-theme="dark"] .pv-follow.is-following { background: var(--control); border-color: var(--line); color: var(--ink); }
 [data-theme="dark"] .pv-skill { background: var(--control); color: var(--ink); }
+[data-theme="dark"] .pv-social-pill { background: var(--control); border-color: var(--line); color: var(--ink); }
+[data-theme="dark"] .pv-social-pill:hover { background: var(--hover); color: var(--accent); }
 [data-theme="dark"] .pv-edit-media { background: var(--control); border-color: var(--line); }
 [data-theme="dark"] .pv-chip { background: var(--surface); border-color: var(--line); color: var(--ink); }
 [data-theme="dark"] .pv-chip.is-active { background: var(--yellow); border-color: var(--yellow); color: var(--navy); }

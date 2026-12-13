@@ -12,6 +12,35 @@ function normalizeHandle(raw, fallbackName) {
   if (clean) return '@' + clean.slice(0, 32);
   return '@' + (String(fallbackName || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '') || 'member');
 }
+function socialUrl(kind, raw) {
+  const v = String(raw || '').trim();
+  if (!v) return '';
+  if (/^https?:\/\//i.test(v)) return v;
+  const clean = v.replace(/^@+/, '').replace(/\s+/g, '');
+  if (!clean) return '';
+  if (kind === 'instagram') return 'https://instagram.com/' + encodeURIComponent(clean);
+  if (kind === 'youtube') return 'https://youtube.com/@' + encodeURIComponent(clean);
+  if (v.includes('.')) return 'https://' + v;
+  return '';
+}
+function socialLabel(url) {
+  try {
+    const host = new URL(url).hostname.replace(/^www\./, '').toLowerCase();
+    if (host.includes('instagram')) return 'Instagram';
+    if (host.includes('youtube') || host === 'youtu.be') return 'YouTube';
+    if (host === 'x.com' || host.includes('twitter')) return 'X';
+    if (host.includes('facebook') || host === 'fb.com') return 'Facebook';
+    if (host.includes('threads')) return 'Threads';
+    if (host.includes('whatsapp') || host === 'wa.me') return 'WhatsApp';
+    if (host.includes('linkedin')) return 'LinkedIn';
+    return host;
+  } catch { return 'Link'; }
+}
+function socialIconSvg(label) {
+  if (label === 'Instagram') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>';
+  if (label === 'YouTube') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9.5 5 2.5-5 2.5Z" fill="currentColor" stroke="none"/></svg>';
+  return uiIcon('arrow-up-right');
+}
 async function resizeProfilePhoto(file, maxW, maxH, square = false) {
   if (!file?.type.startsWith('image/')) throw new Error('Choose an image file.');
   const address = URL.createObjectURL(file);
@@ -74,7 +103,7 @@ function readProfileRoute(slug) {
   return {person,tab:profileTabs(person).includes(normalizedTab)?normalizedTab:'posts'};
 }
 function profileInfo(person) {
-  const defaults=person.uid?{role:'Community member',location:'',bio:'',website:'',skills:[],cover:'',coverStyle:'default',interests:[]}:(profileDetails[person.handle.slice(1)]||{role:'',location:'',bio:'',website:'',skills:[],cover:'',coverStyle:'default',interests:[]});
+  const defaults=person.uid?{role:'Community member',location:'',bio:'',instagram:'',youtube:'',socialLink:'',website:'',skills:[],cover:'',coverStyle:'default',interests:[]}:(profileDetails[person.handle.slice(1)]||{role:'',location:'',bio:'',instagram:'',youtube:'',socialLink:'',website:'',skills:[],cover:'',coverStyle:'default',interests:[]});
   return person===me ? {...defaults,...storeRead('profile-details',{}),interests:defaults.interests} : defaults;
 }
 function renderProfile({person,tab}) {
@@ -106,14 +135,24 @@ function renderProfile({person,tab}) {
   const coverStyleAttr = info.cover
     ? ` style="background-image:url('${escapeUI(info.cover)}');background-size:cover;background-position:center;"`
     : (info.coverStyle && coverPresets[info.coverStyle] ? ` style="background:${coverPresets[info.coverStyle]};"` : '');
-  const safeSite = /^https?:\/\//i.test(info.website || '') ? info.website : '';
+  const socialLinks = [
+    ['instagram', info.instagram],
+    ['youtube', info.youtube],
+    ['other', info.socialLink || info.website]
+  ].map(([k, val]) => socialUrl(k, val)).filter(Boolean);
+  const socialMarkup = socialLinks.length
+    ? `<div class="pv-socials">${socialLinks.map(u => {
+        const lbl = socialLabel(u);
+        return `<a class="pv-social-pill" href="${escapeUI(u)}" target="_blank" rel="noopener noreferrer">${socialIconSvg(lbl)}<span>${escapeUI(lbl)}</span></a>`;
+      }).join('')}</div>`
+    : '';
   const skillTags = (Array.isArray(info.skills) ? info.skills : []).map(s => `<span class="pv-tag pv-skill">${escapeUI(s)}</span>`).join('');
   $el('#alternate-view').innerHTML=`<article class="card pv-card">
     <div class="pv-cover"${coverStyleAttr}></div><div class="pv-sheet">
     <img class="pv-avatar" src="${escapeUI(person.avatar)}" alt="${escapeUI(person.name)}">
     <div class="pv-handle">${escapeUI(person.handle)}</div><h2>${escapeUI(person.name)}</h2>
     <p class="pv-meta">${[info.role,info.location].filter(Boolean).map(escapeUI).join(' <span>·</span> ')}</p>
-    ${safeSite ? `<p class="pv-website"><a href="${escapeUI(safeSite)}" target="_blank" rel="noopener noreferrer">${uiIcon('arrow-up-right')}${escapeUI(safeSite.replace(/^https?:\/\//i,''))}</a></p>` : ''}
+    ${socialMarkup}
     <div class="pv-tags">${interests.map(c=>`<a href="#community-${c.id}" class="pv-tag pv-${c.id}">${escapeUI(c.type)}</a>`).join('')}${skillTags}</div>
     <div class="pv-counts"><a href="${link}"><b>${posts.length}</b> ${posts.length===1?'post':'posts'}</a>${own?`<a href="${profileLink(person,'following')}"><b>${following.length}</b> following</a>`:`<a href="${profileLink(person,'replies')}"><b>${replies.length}</b> ${replies.length===1?'reply':'replies'}</a>`}</div>
     <div class="pv-about"><h3>About</h3><p>${escapeUI(info.bio)}</p></div>
@@ -171,7 +210,14 @@ document.addEventListener('click',async event=>{
         <label>Role<input name="role" maxlength="60" placeholder="e.g. Farmer, Designer" value="${escapeUI(p.role)}"></label>
         <label>Location<input name="location" maxlength="90" placeholder="e.g. Vellore, Tamil Nadu" value="${escapeUI(p.location)}"></label>
       </div>
-      <label>Website<input name="website" type="url" maxlength="200" placeholder="https://example.com" value="${escapeUI(p.website||'')}"></label>
+      <div class="pv-edit-field">
+        <span>Social media links</span>
+        <div class="pv-edit-grid">
+          <input name="instagram" maxlength="160" aria-label="Instagram" placeholder="Instagram (@username or link)" value="${escapeUI(p.instagram||'')}">
+          <input name="youtube" maxlength="160" aria-label="YouTube" placeholder="YouTube (@channel or link)" value="${escapeUI(p.youtube||'')}">
+        </div>
+        <input name="socialLink" maxlength="200" aria-label="Facebook, X, or other social link" placeholder="Facebook / X / WhatsApp / other link (https://...)" value="${escapeUI(p.socialLink||p.website||'')}">
+      </div>
       <div class="pv-edit-field">
         <span>Interests</span>
         <div class="pv-chip-group">
@@ -254,7 +300,10 @@ document.addEventListener('submit',async event=>{
     coverStyle:nextCoverStyle,
     role:String(data.get('role')||'').trim(),
     location:String(data.get('location')||'').trim(),
-    website:String(data.get('website')||'').trim(),
+    instagram:String(data.get('instagram')||'').trim(),
+    youtube:String(data.get('youtube')||'').trim(),
+    socialLink:String(data.get('socialLink')||'').trim(),
+    website:'',
     bio:String(data.get('bio')||'').trim(),
     skills:nextSkills
   };
