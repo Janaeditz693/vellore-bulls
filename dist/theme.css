@@ -85,6 +85,10 @@
 [data-theme="dark"] .bottom-nav-item.selected { background: var(--hover); color: var(--ink); }
 [data-theme="dark"] .bottom-nav-create { background: var(--yellow); color: var(--navy); }
 [data-theme="dark"] .pv-follow.is-following { background: var(--control); border-color: var(--line); color: var(--ink); }
+[data-theme="dark"] .pv-skill { background: var(--control); color: var(--ink); }
+[data-theme="dark"] .pv-edit-media { background: var(--control); border-color: var(--line); }
+[data-theme="dark"] .pv-chip { background: var(--surface); border-color: var(--line); color: var(--ink); }
+[data-theme="dark"] .pv-chip.is-active { background: var(--yellow); border-color: var(--yellow); color: var(--navy); }
 [data-theme="dark"] .post-menu > button.danger-item { color: #ff858c; }
 [data-theme="dark"] .post-menu > button.danger-item:hover { background: #3b2428; }
 [data-theme="dark"] .danger-button { background: #d93842; color: #fff; }

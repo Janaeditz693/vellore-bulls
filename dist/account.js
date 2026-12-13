@@ -159,10 +159,23 @@ onAuthStateChanged(auth, async user => {
   currentSession = uid;
   entry.disabled = false;
   const name = user?.displayName?.trim() || (user ? 'Village member' : 'Guest');
+  let savedDetails = {};
+  if (uid) {
+    try { savedDetails = JSON.parse(localStorage.getItem('vellore-ui-' + uid + ':profile-details') || '{}') || {}; } catch {}
+  }
+  const defaultHandle = user ? '@'+(name.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu,'')||'member') : '';
+  const defaultAvatar = user?.photoURL?.startsWith('https://') ? user.photoURL : 'assets/bulls-logo-48.png';
   window.velloreAccount = {
-    uid, name, handle: user ? '@'+(name.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu,'')||'member') : '',
-    avatar: user?.photoURL?.startsWith('https://') ? user.photoURL : 'assets/bulls-logo-48.png',
-    prompt: promptAccount, signOut: () => signOut(auth)
+    uid,
+    name,
+    handle: savedDetails.handle || defaultHandle,
+    avatar: savedDetails.avatar || defaultAvatar,
+    defaultAvatar,
+    prompt: promptAccount,
+    signOut: () => signOut(auth),
+    updateName: async nextName => {
+      if (auth.currentUser && nextName) await updateProfile(auth.currentUser, { displayName: nextName });
+    }
   };
   try {
     for(const src of ['shell.js','profile.js','app.js']) await loadScript(src);

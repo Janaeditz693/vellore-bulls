@@ -1,4 +1,50 @@
 const profileDetails = {};
+const coverPresets = {
+  default: '',
+  persian: 'linear-gradient(135deg, #27187E, #5842c3)',
+  saffron: 'linear-gradient(135deg, #C8553D, #FCA311)',
+  forest: 'linear-gradient(135deg, #1b4332, #40916c)',
+  navy: 'linear-gradient(135deg, #000F08, #14213D)'
+};
+const interestChoices = ['Farming', 'Markets', 'Sports', 'Photography', 'Tech', 'Education', 'Music', 'Cooking'];
+function normalizeHandle(raw, fallbackName) {
+  const clean = String(raw || '').trim().replace(/^@+/, '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}_]/gu, '');
+  if (clean) return '@' + clean.slice(0, 32);
+  return '@' + (String(fallbackName || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu, '') || 'member');
+}
+async function resizeProfilePhoto(file, maxW, maxH, square = false) {
+  if (!file?.type.startsWith('image/')) throw new Error('Choose an image file.');
+  const address = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = address;
+    await img.decode();
+    const canvas = document.createElement('canvas');
+    if (square) {
+      const size = Math.min(maxW, maxH);
+      canvas.width = size;
+      canvas.height = size;
+      const side = Math.min(img.width, img.height);
+      const sx = (img.width - side) / 2;
+      const sy = (img.height - side) / 2;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, size, size);
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+    } else {
+      const factor = Math.min(1, maxW / img.width, maxH / img.height);
+      canvas.width = Math.max(1, Math.round(img.width * factor));
+      canvas.height = Math.max(1, Math.round(img.height * factor));
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    }
+    return canvas.toDataURL('image/jpeg', .82);
+  } finally {
+    URL.revokeObjectURL(address);
+  }
+}
 function profileKey(person) {
   return person.uid ? 'member-' + encodeURIComponent(person.uid) : person.handle.slice(1);
 }
@@ -28,7 +74,7 @@ function readProfileRoute(slug) {
   return {person,tab:profileTabs(person).includes(normalizedTab)?normalizedTab:'posts'};
 }
 function profileInfo(person) {
-  const defaults=person.uid?{role:'Community member',location:'',bio:'',interests:[]}:(profileDetails[person.handle.slice(1)]||{role:'',location:'',bio:'',interests:[]});
+  const defaults=person.uid?{role:'Community member',location:'',bio:'',website:'',skills:[],cover:'',coverStyle:'default',interests:[]}:(profileDetails[person.handle.slice(1)]||{role:'',location:'',bio:'',website:'',skills:[],cover:'',coverStyle:'default',interests:[]});
   return person===me ? {...defaults,...storeRead('profile-details',{}),interests:defaults.interests} : defaults;
 }
 function renderProfile({person,tab}) {
@@ -57,12 +103,18 @@ function renderProfile({person,tab}) {
   const actionMarkup = own
     ? '<button class="pv-btn" data-profile-edit>Edit profile</button>'
     : `<button type="button" class="${followed?'pv-btn is-following':'primary-button'} pv-follow" data-profile-follow aria-pressed="${followed}">${uiIcon(followed?'check':'plus')}${followed?'Following':'Follow'}</button>${person.uid?'':`<button class="pv-btn" data-contact="${escapeUI(person.name)}">${uiIcon('message')}Message</button>`}`;
+  const coverStyleAttr = info.cover
+    ? ` style="background-image:url('${escapeUI(info.cover)}');background-size:cover;background-position:center;"`
+    : (info.coverStyle && coverPresets[info.coverStyle] ? ` style="background:${coverPresets[info.coverStyle]};"` : '');
+  const safeSite = /^https?:\/\//i.test(info.website || '') ? info.website : '';
+  const skillTags = (Array.isArray(info.skills) ? info.skills : []).map(s => `<span class="pv-tag pv-skill">${escapeUI(s)}</span>`).join('');
   $el('#alternate-view').innerHTML=`<article class="card pv-card">
-    <div class="pv-cover"></div><div class="pv-sheet">
+    <div class="pv-cover"${coverStyleAttr}></div><div class="pv-sheet">
     <img class="pv-avatar" src="${escapeUI(person.avatar)}" alt="${escapeUI(person.name)}">
     <div class="pv-handle">${escapeUI(person.handle)}</div><h2>${escapeUI(person.name)}</h2>
     <p class="pv-meta">${[info.role,info.location].filter(Boolean).map(escapeUI).join(' <span>·</span> ')}</p>
-    <div class="pv-tags">${interests.map(c=>`<a href="#community-${c.id}" class="pv-tag pv-${c.id}">${escapeUI(c.type)}</a>`).join('')}</div>
+    ${safeSite ? `<p class="pv-website"><a href="${escapeUI(safeSite)}" target="_blank" rel="noopener noreferrer">${uiIcon('arrow-up-right')}${escapeUI(safeSite.replace(/^https?:\/\//i,''))}</a></p>` : ''}
+    <div class="pv-tags">${interests.map(c=>`<a href="#community-${c.id}" class="pv-tag pv-${c.id}">${escapeUI(c.type)}</a>`).join('')}${skillTags}</div>
     <div class="pv-counts"><a href="${link}"><b>${posts.length}</b> ${posts.length===1?'post':'posts'}</a>${own?`<a href="${profileLink(person,'following')}"><b>${following.length}</b> following</a>`:`<a href="${profileLink(person,'replies')}"><b>${replies.length}</b> ${replies.length===1?'reply':'replies'}</a>`}</div>
     <div class="pv-about"><h3>About</h3><p>${escapeUI(info.bio)}</p></div>
     <div class="pv-actions">${actionMarkup}<button class="pv-btn pv-share" data-profile-share aria-label="Share profile" title="Share profile">${uiIcon('arrow-up-right')}</button></div>
@@ -91,11 +143,92 @@ document.addEventListener('click',async event=>{
   }
   if(event.target.closest('[data-profile-edit]')&&route.person===me){
     const p=profileInfo(me);
+    const chosenSkills = new Set(Array.isArray(p.skills) ? p.skills : []);
+    const activeCoverStyle = p.coverStyle || 'default';
     shellDialog('Edit profile',`<form id="pv-form">
-      <label>Role<input name="role" maxlength="60" value="${escapeUI(p.role)}"></label>
-      <label>Location<input name="location" maxlength="90" value="${escapeUI(p.location)}"></label>
-      <label>About<textarea name="bio" rows="4" maxlength="350">${escapeUI(p.bio)}</textarea></label>
+      <div class="pv-edit-media">
+        <div class="pv-edit-avatar-row">
+          <img id="pv-edit-avatar-img" src="${escapeUI(me.avatar)}" alt="">
+          <div class="pv-edit-media-btns">
+            <label class="pv-btn">Change photo<input type="file" id="pv-avatar-file" accept="image/*" hidden></label>
+            <button type="button" class="text-btn" id="pv-avatar-reset">Reset</button>
+          </div>
+        </div>
+        <div class="pv-edit-cover-row">
+          <div class="pv-cover-swatches" role="group" aria-label="Cover theme">
+            ${Object.entries(coverPresets).map(([key, grad]) =>
+              `<button type="button" class="pv-swatch${!p.cover && activeCoverStyle===key?' is-active':''}" data-cover-style="${key}" style="${grad?`background:${grad}`:''}" aria-label="${key} cover"></button>`).join('')}
+          </div>
+          <label class="pv-btn">Cover photo<input type="file" id="pv-cover-file" accept="image/*" hidden></label>
+          <button type="button" class="text-btn" id="pv-cover-clear" ${p.cover?'':'hidden'}>Remove cover</button>
+        </div>
+      </div>
+      <div class="pv-edit-grid">
+        <label>Display name<input name="displayName" required maxlength="80" value="${escapeUI(me.name)}"></label>
+        <label>Handle<input name="handle" maxlength="33" value="${escapeUI(me.handle)}"></label>
+      </div>
+      <div class="pv-edit-grid">
+        <label>Role<input name="role" maxlength="60" placeholder="e.g. Farmer, Designer" value="${escapeUI(p.role)}"></label>
+        <label>Location<input name="location" maxlength="90" placeholder="e.g. Vellore, Tamil Nadu" value="${escapeUI(p.location)}"></label>
+      </div>
+      <label>Website<input name="website" type="url" maxlength="200" placeholder="https://example.com" value="${escapeUI(p.website||'')}"></label>
+      <div class="pv-edit-field">
+        <span>Interests</span>
+        <div class="pv-chip-group">
+          ${interestChoices.map(item => `<button type="button" class="pv-chip${chosenSkills.has(item)?' is-active':''}" data-skill="${escapeUI(item)}" aria-pressed="${chosenSkills.has(item)}">${escapeUI(item)}</button>`).join('')}
+        </div>
+      </div>
+      <label>About<textarea name="bio" rows="3" maxlength="350" placeholder="Tell neighbours a little about yourself…">${escapeUI(p.bio)}</textarea></label>
+      <input type="hidden" name="avatarData" value="${escapeUI(p.avatar || '')}">
+      <input type="hidden" name="coverData" value="${escapeUI(p.cover || '')}">
+      <input type="hidden" name="coverStyle" value="${escapeUI(activeCoverStyle)}">
       <button class="primary-button">Save changes</button></form>`);
+    const pvForm = $el('#pv-form');
+    $el('#pv-avatar-file').onchange = async ev => {
+      const f = ev.target.files?.[0];
+      if (!f) return;
+      try {
+        const data = await resizeProfilePhoto(f, 256, 256, true);
+        pvForm.elements.avatarData.value = data;
+        $el('#pv-edit-avatar-img').src = data;
+      } catch { window.Square.toast('Could not open that photo.'); }
+    };
+    $el('#pv-avatar-reset').onclick = () => {
+      pvForm.elements.avatarData.value = '';
+      $el('#pv-edit-avatar-img').src = window.velloreAccount.defaultAvatar || 'assets/bulls-logo-48.png';
+    };
+    $el('#pv-cover-file').onchange = async ev => {
+      const f = ev.target.files?.[0];
+      if (!f) return;
+      try {
+        const data = await resizeProfilePhoto(f, 1100, 420, false);
+        pvForm.elements.coverData.value = data;
+        $el('#pv-cover-clear').hidden = false;
+        pvForm.querySelectorAll('.pv-swatch').forEach(s => s.classList.remove('is-active'));
+        window.Square.toast('Cover photo ready.');
+      } catch { window.Square.toast('Could not open that cover photo.'); }
+    };
+    $el('#pv-cover-clear').onclick = () => {
+      pvForm.elements.coverData.value = '';
+      $el('#pv-cover-clear').hidden = true;
+      const cur = pvForm.elements.coverStyle.value || 'default';
+      pvForm.querySelector(`.pv-swatch[data-cover-style="${cur}"]`)?.classList.add('is-active');
+    };
+    pvForm.addEventListener('click', ev => {
+      const sw = ev.target.closest('.pv-swatch');
+      if (sw) {
+        pvForm.elements.coverStyle.value = sw.dataset.coverStyle;
+        pvForm.elements.coverData.value = '';
+        $el('#pv-cover-clear').hidden = true;
+        pvForm.querySelectorAll('.pv-swatch').forEach(s => s.classList.toggle('is-active', s === sw));
+      }
+      const chip = ev.target.closest('.pv-chip');
+      if (chip) {
+        const next = !chip.classList.contains('is-active');
+        chip.classList.toggle('is-active', next);
+        chip.setAttribute('aria-pressed', String(next));
+      }
+    });
   }
   if(event.target.closest('[data-profile-share]')){
     const url=new URL(location.href);url.hash=profileLink(route.person);
@@ -103,12 +236,43 @@ document.addEventListener('click',async event=>{
     catch{shellDialog('Share profile',`<label class="form-field">Profile link<input id="pv-link" readonly value="${escapeUI(url.href)}"></label>`);$el('#pv-link').select()}
   }
 });
-document.addEventListener('submit',event=>{
+document.addEventListener('submit',async event=>{
   if(event.target.id!=='pv-form')return;
   event.preventDefault();
-  const data=new FormData(event.target);
-  const details=Object.fromEntries(['role','location','bio'].map(key=>[key,data.get(key).trim()]));
-  if(storeWrite('profile-details',details)){openDialogClose();showRoute();window.Square.toast('Profile updated.')}
+  const pvForm=event.target;
+  const data=new FormData(pvForm);
+  const nextName=String(data.get('displayName')||'').trim()||me.name;
+  const nextHandle=normalizeHandle(data.get('handle'),nextName);
+  const nextAvatar=String(data.get('avatarData')||'').trim();
+  const nextCover=String(data.get('coverData')||'').trim();
+  const nextCoverStyle=String(data.get('coverStyle')||'default');
+  const nextSkills=Array.from(pvForm.querySelectorAll('.pv-chip.is-active')).map(el=>el.dataset.skill);
+  const details={
+    handle:nextHandle,
+    avatar:nextAvatar,
+    cover:nextCover,
+    coverStyle:nextCoverStyle,
+    role:String(data.get('role')||'').trim(),
+    location:String(data.get('location')||'').trim(),
+    website:String(data.get('website')||'').trim(),
+    bio:String(data.get('bio')||'').trim(),
+    skills:nextSkills
+  };
+  if(storeWrite('profile-details',details)){
+    me.name=nextName;
+    me.handle=nextHandle;
+    me.avatar=nextAvatar||window.velloreAccount.defaultAvatar||'assets/bulls-logo-48.png';
+    window.velloreAccount.name=me.name;
+    window.velloreAccount.handle=me.handle;
+    window.velloreAccount.avatar=me.avatar;
+    document.querySelectorAll('.me-img').forEach(node=>node.src=me.avatar);
+    const sideName=$el('.side-profile strong');if(sideName)sideName.textContent=me.name;
+    const sideHandle=$el('.side-profile small');if(sideHandle)sideHandle.textContent=me.handle;
+    openDialogClose();
+    showRoute();
+    window.Square.toast('Profile updated.');
+    window.velloreAccount.updateName?.(nextName).catch(()=>{});
+  }
 });
 document.addEventListener('square:posts',()=>{
   const profile=readProfileRoute(location.hash.slice(1));
