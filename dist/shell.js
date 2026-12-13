@@ -458,10 +458,8 @@ document.addEventListener('click',e=>{
   }
   if(b.dataset.shareCommunity){
     const url=new URL(location.href);url.hash='community-'+encodeURIComponent(b.dataset.shareCommunity);
-    navigator.clipboard.writeText(url.href).then(()=>window.Square.toast('Community link copied.')).catch(()=>{
-      shellDialog('Share community','<label class="form-field">Community link<input id="comm-share-link" readonly value="'+escapeUI(url.href)+'"></label>');
-      $el('#comm-share-link')?.select();
-    });
+    const c=getCommunities().find(item=>item.id===b.dataset.shareCommunity);
+    window.Square.share({ title: `${c?.name||'Community'} · Vellore Bulls`, text: c?`Join ${c.name} on Vellore Bulls`:'Vellore Bulls community', url: url.href });
   }
   if(b.dataset.action){if(b.closest('#dialog')&&b.dataset.action==='create-story')openDialogClose();act(b.dataset.action)}
   if(b.dataset.story){openDialogClose();window.Square.story(b.dataset.story)}

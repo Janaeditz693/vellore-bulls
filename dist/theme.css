@@ -95,5 +95,8 @@
 [data-theme="dark"] .post-menu > button.danger-item:hover { background: #3b2428; }
 [data-theme="dark"] .danger-button { background: #d93842; color: #fff; }
 [data-theme="dark"] .danger-button:hover { background: #ef4953; }
+[data-theme="dark"] .share-app-btn:hover { background: var(--hover); }
+[data-theme="dark"] .share-more { background: var(--yellow); color: var(--navy); }
+[data-theme="dark"] .share-copy-row .share-link { background: var(--control); border-color: var(--line); color: var(--ink); }
 [data-theme="dark"] .post-action.is-active svg { fill: #594122; }
 [data-theme="dark"] :focus-visible { outline-color: var(--saffron); }

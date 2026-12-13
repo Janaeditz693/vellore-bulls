@@ -278,8 +278,7 @@ document.addEventListener('click',async event=>{
   }
   if(event.target.closest('[data-profile-share]')){
     const url=new URL(location.href);url.hash=profileLink(route.person);
-    try{await navigator.clipboard.writeText(url.href);window.Square.toast('Profile link copied.')}
-    catch{shellDialog('Share profile',`<label class="form-field">Profile link<input id="pv-link" readonly value="${escapeUI(url.href)}"></label>`);$el('#pv-link').select()}
+    window.Square.share({ title: `${route.person.name} on Vellore Bulls`, text: `Check out ${route.person.name} (${route.person.handle}) on Vellore Bulls`, url: url.href });
   }
 });
 document.addEventListener('submit',async event=>{

@@ -788,11 +788,67 @@
     const next = i < p.photos.length - 1 ? `<button class="viewer-next" type="button" data-photo-index="${i + 1}" aria-label="Next photo">${icon('right')}</button>` : '';
     showDialog(`Photo ${i + 1} of ${p.photos.length}`, `<div class="photo-viewer" data-photo-post="${h(p.id)}"><img src="${h(p.photos[i])}" alt="${h(p.alt?.[i] || 'Photo shared by ' + p.name)}">${previous}${next}</div>`, 'photo');
   }
+  function shareAppIcon(kind) {
+    if (kind === 'whatsapp') return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.6 14.1c-.2.7-1.3 1.2-1.9 1.3-.5.1-1.1.1-1.8-.1a14 14 0 0 1-5.8-4.9c-1.1-1.4-1.5-2.6-1.5-3.4 0-.8.4-1.3.7-1.6.3-.3.6-.4.9-.4h.6c.2 0 .5 0 .7.6l.9 2.1c.1.2.1.4 0 .6l-.5.7c-.2.2-.3.4-.1.7.3.5 1 1.6 2.1 2.5 1.1.9 2 1.2 2.4 1.4.3.1.5.1.7-.1l.9-1.1c.2-.2.4-.2.7-.1l2 .9c.2.1.5.2.5.4.1.3.1.9-.1 1.5Z"/></svg>';
+    if (kind === 'facebook') return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 22v-8h2.7l.4-3h-3.1V9.1c0-.9.2-1.5 1.5-1.5h1.7V4.9c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3V11H7.3v3H10v8h3.5Z"/></svg>';
+    if (kind === 'instagram') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>';
+    if (kind === 'x') return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.2 3H21l-6.5 7.4L22 21h-5.9l-4.6-6-5.3 6H3.4l6.9-7.9L2 3h6l4.2 5.5L18.2 3Zm-1 16.2h1.6L7.1 4.7H5.4l11.8 14.5Z"/></svg>';
+    if (kind === 'telegram') return '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.4 4.3 2.9 11.4c-1.2.5-1.2 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.1.8.8.8.5 0 .8-.2 1.1-.5l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.5-1.9ZM8.5 14.1l8.7-5.5c.4-.2.8-.1.5.2l-7.1 6.4-.3 3.1-1.8-4.2Z"/></svg>';
+    if (kind === 'threads') return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 10.5c-.4-4.2-3.4-6.5-7-6.5-4.3 0-7.5 3.3-7.5 8s3.2 8 7.5 8c3.1 0 5.5-1.4 6.5-3.6"/><path d="M15.4 12.2c0-2.1-1.2-3.4-3.3-3.4-1.8 0-3 1.1-3 2.6 0 1.4 1.1 2.4 2.7 2.4 1.6 0 3.6-.8 3.6-3.1 0-2.2-1.4-3.7-3.4-3.7"/></svg>';
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+  }
+  function openShareSheet({ title = 'Share', text = '', url = window.location.href } = {}) {
+    const snippet = String(text || title).replace(/\s+/g, ' ').trim().slice(0, 160);
+    const combined = snippet ? `${snippet} ${url}` : url;
+    const apps = [
+      { id: 'whatsapp', label: 'WhatsApp', href: `https://wa.me/?text=${encodeURIComponent(combined)}` },
+      { id: 'facebook', label: 'Facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}` },
+      { id: 'instagram', label: 'Instagram', action: 'instagram' },
+      { id: 'x', label: 'X', href: `https://twitter.com/intent/tweet?text=${encodeURIComponent(snippet)}&url=${encodeURIComponent(url)}` },
+      { id: 'telegram', label: 'Telegram', href: `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(snippet)}` },
+      { id: 'threads', label: 'Threads', href: `https://www.threads.net/intent/post?text=${encodeURIComponent(combined)}` }
+    ];
+    const hasNative = typeof navigator.share === 'function';
+    const appButtons = apps.map(app => app.href
+      ? `<a class="share-app-btn" href="${h(app.href)}" target="_blank" rel="noopener noreferrer"><span class="share-app-icon share-${app.id}">${shareAppIcon(app.id)}</span><span>${app.label}</span></a>`
+      : `<button type="button" class="share-app-btn" data-share-app="${app.id}"><span class="share-app-icon share-${app.id}">${shareAppIcon(app.id)}</span><span>${app.label}</span></button>`
+    ).join('') + (hasNative ? `<button type="button" class="share-app-btn" data-share-app="native"><span class="share-app-icon share-more">${shareAppIcon('more')}</span><span>More apps</span></button>` : '');
+    showDialog('Share', `<div class="dialog-body">
+      <div class="share-grid">${appButtons}</div>
+      <div class="share-copy-row">
+        <input class="share-link" aria-label="Share link" readonly value="${h(url)}">
+        <button type="button" class="primary-button" id="share-copy-btn">Copy link</button>
+      </div>
+    </div>`, 'share');
+    const copyBtn = document.getElementById('share-copy-btn');
+    const field = document.querySelector('#dialog-content .share-link');
+    const copyLink = async msg => {
+      try {
+        await navigator.clipboard.writeText(url);
+        toast(msg);
+        return true;
+      } catch {
+        field?.focus();
+        field?.select();
+        toast('Press Ctrl+C to copy the link.');
+        return false;
+      }
+    };
+    copyBtn.onclick = () => copyLink('Link copied.');
+    document.querySelector('[data-share-app="instagram"]')?.addEventListener('click', async () => {
+      await copyLink('Link copied! Paste it in Instagram.');
+      window.open('https://www.instagram.com/', '_blank', 'noopener,noreferrer');
+    });
+    document.querySelector('[data-share-app="native"]')?.addEventListener('click', async () => {
+      try { await navigator.share({ title, text: snippet, url }); }
+      catch (err) { if (err?.name !== 'AbortError') toast('Could not open device share menu.'); }
+    });
+  }
   async function copyPost(p) {
     const url = new URL(window.location.href);
     url.hash = 'post-' + p.id;
-    if (!window.velloreAccount.prompt('Sign in, create an account, or copy the link as a guest.',url.href)) return;
     if(p.uid===me.uid && !publicPosts.has(p.id)) {
+      if (!window.velloreAccount.prompt('Sign in to publish and share this post.',url.href)) return;
       showDialog('Share this post publicly?', '<div class="dialog-body"><p>This older post is saved on this device. Publish it so anyone with the link can read it.</p><button class="primary-button" id="publish-share">Publish and share</button></div>', 'share');
       document.getElementById('publish-share').onclick=async event=>{
         const button=event.currentTarget;button.disabled=true;
@@ -801,14 +857,7 @@
       };
       return;
     }
-    try {
-      await navigator.clipboard.writeText(url.href);
-      toast('Post link copied.');
-    } catch {
-      showDialog('Share post', `<div class="dialog-body"><label class="form-field">Post link<input class="share-link" readonly value="${h(url.href)}"></label></div>`, 'share');
-      const field = document.querySelector('#dialog-content .share-link');
-      field?.focus(); field?.select();
-    }
+    openShareSheet({ title: `${p.name} on Vellore Bulls`, text: p.text || `Post by ${p.name}`, url: url.href });
   }
   function confirmDeletePost(p) {
     if (!me.uid || p.uid !== me.uid) return;
@@ -954,7 +1003,7 @@
   function communities() {
     return posts().map(parseCommunityPost).filter(Boolean);
   }
-  window.Square = { compose, story, createStory: () => compose('story'), stories, events, communities, renderPosts, posts, closeDialog, toast, loadPublicFeed, refreshFeed: refreshPublicFeed, notify: sendNotification, loadNotifications, clearNotifications };
+  window.Square = { compose, story, createStory: () => compose('story'), stories, events, communities, renderPosts, posts, closeDialog, toast, share: openShareSheet, loadPublicFeed, refreshFeed: refreshPublicFeed, notify: sendNotification, loadNotifications, clearNotifications };
   function init() {
     renderPosts();
     if (location.hash.startsWith('#post-')) requestAnimationFrame(followLink);
